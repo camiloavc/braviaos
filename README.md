@@ -21,6 +21,8 @@ Modern smart TVs turn a $2,000+ 85-inch display into a cluttered ad billboard. A
 ### 1. Pure `tvOS 26` Liquid Glass Home & Top Shelf
 - Luminous frosted-glass dock dynamically tinted by the blurred ambient color field of the active poster.
 - Cinema-scale `746×420` 16:9 Top Shelf cards with physical elevation focus (no harsh Android wireframe boxes, no cluttered overlay pills).
+- **Apple TV 4K Brand Hero for non-show apps:** When you place a Live News app (e.g., ABC7 Chicago), VPN (NordVPN), Music app (Spotify / YouTube Music), Play Store, or utility in the Top Dock, BraviaOS renders a clean frosted Brand Hero stage with the app's official artwork, category, and ambient brand glow — never fake cross-platform TV recommendations.
+- **Crisp HD/4K Background Trailer Previews:** Desktop Chrome User-Agent + `112%` minimal-crop layout + YouTube IFrame API quality negotiation unlock full `1080p`/`4K` AV1 & VP9 studio trailers with captions disabled cleanly.
 - Whisper-quiet top-right clock & temperature pill that only expands when you navigate up to it.
 
 ![Custom Dock & Liquid Glass Glow](docs/screenshots/02_home_custom_dock.png)

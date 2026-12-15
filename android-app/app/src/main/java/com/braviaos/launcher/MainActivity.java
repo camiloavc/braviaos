@@ -132,6 +132,8 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Desktop Chrome UA unlocks 1080p/1440p/4K AV1 & VP9 YouTube trailer streams instead of mobile WebView 720p caps
+        settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request){return request == null || request.isForMainFrame();}
@@ -436,9 +438,9 @@ public class MainActivity extends Activity {
             } else {
                 int w = Math.max(1, drawable.getIntrinsicWidth());
                 int h = Math.max(1, drawable.getIntrinsicHeight());
-                if (w < 320) {
-                    w = 320;
-                    h = 180;
+                if (w < 640) {
+                    w = 640;
+                    h = 360;
                 }
                 bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bmp);
@@ -861,6 +863,10 @@ public class MainActivity extends Activity {
         public void homeReady(){
             Log.i("BraviaOS","Home ready: dock, artwork and focus");
             syncHomeTrendingAsync();
+        }
+        @JavascriptInterface
+        public void logTrailerQuality(String ytId, String quality){
+            Log.i("BraviaOS","TRAILER_QUALITY ytId="+ytId+" quality="+quality);
         }
         @JavascriptInterface
         public void selectProfile(String id){WatchHistoryListenerService.select(MainActivity.this,id);}

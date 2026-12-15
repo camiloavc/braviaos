@@ -349,29 +349,87 @@
     let ytListenTimer = null;
     let ytRevealTimer = null;
 
+    let ytQualityFallbackTimer = null;
+    let ytLockedHd = false;
+    let ytLastLoggedQuality = '';
+
     const ytContainer = document.getElementById('ytContainer');
+
+    function isHdYtQuality(q) {
+      return q === 'hd1080' || q === 'hd1440' || q === 'hd2160' || q === 'highres';
+    }
+
+    function requestMaxYtQuality(fr, avail) {
+      if (!fr || !fr.contentWindow) return;
+      const pref = ['highres', 'hd2160', 'hd1440', 'hd1080'];
+      let best = 'hd2160';
+      if (Array.isArray(avail) && avail.length) {
+        best = pref.find(q => avail.includes(q)) || avail[0] || 'hd1080';
+      }
+      try {
+        fr.contentWindow.postMessage('{"event":"command","func":"setPlaybackQualityRange","args":["hd1080","highres"]}', 'https://www.youtube-nocookie.com');
+        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackQuality', args: [best] }), 'https://www.youtube-nocookie.com');
+        fr.contentWindow.postMessage('{"event":"command","func":"unloadModule","args":["captions"]}', 'https://www.youtube-nocookie.com');
+        fr.contentWindow.postMessage('{"event":"command","func":"unloadModule","args":["cc"]}', 'https://www.youtube-nocookie.com');
+      } catch (e) {}
+    }
 
     window.addEventListener('message', (e) => {
       if (e.origin !== 'https://www.youtube-nocookie.com' || !e.data || typeof e.data !== 'string') return;
       try {
         const msg = JSON.parse(e.data);
+        const fr = document.getElementById('ytFrame');
         if (msg.event === 'onReady') {
           clearInterval(ytListenTimer);
-          const fr = document.getElementById('ytFrame');
           if (fr && fr.contentWindow) {
             fr.contentWindow.postMessage('{"event":"command","func":"mute","args":""}', 'https://www.youtube-nocookie.com');
+            requestMaxYtQuality(fr);
             fr.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', 'https://www.youtube-nocookie.com');
           }
         }
         if (msg.event === 'onError') clearInterval(ytListenTimer);
+        if (msg.event === 'infoDelivery' && msg.info) {
+          if (Array.isArray(msg.info.availableQualityLevels) && msg.info.availableQualityLevels.length) {
+            requestMaxYtQuality(fr, msg.info.availableQualityLevels);
+          }
+          if (typeof msg.info.playbackQuality === 'string' && msg.info.playbackQuality) {
+            const q = msg.info.playbackQuality;
+            if (q !== ytLastLoggedQuality) {
+              ytLastLoggedQuality = q;
+              Bridge.logTrailerQuality?.(state.activeYtId, q);
+            }
+            if (isHdYtQuality(q) && !ytLockedHd) {
+              ytLockedHd = true;
+              if (!state.isYtPlaying && state.activeYtId) {
+                clearTimeout(ytRevealTimer);
+                ytRevealTimer = setTimeout(revealTrailer, 950);
+              }
+            }
+          }
+        }
+        if (msg.event === 'onPlaybackQualityChange' && typeof msg.info === 'string') {
+          const q = msg.info;
+          if (q !== ytLastLoggedQuality) {
+            ytLastLoggedQuality = q;
+            Bridge.logTrailerQuality?.(state.activeYtId, q);
+          }
+          if (isHdYtQuality(q) && !ytLockedHd) {
+            ytLockedHd = true;
+            if (!state.isYtPlaying && state.activeYtId) {
+              clearTimeout(ytRevealTimer);
+              ytRevealTimer = setTimeout(revealTrailer, 950);
+            }
+          }
+        }
         const ps = (msg.event === 'infoDelivery' && msg.info && typeof msg.info.playerState === 'number')
           ? msg.info.playerState
           : (msg.event === 'onStateChange' ? msg.info : null);
         if (ps === 1) {
           clearInterval(ytListenTimer);
+          requestMaxYtQuality(fr);
           if (!state.isYtPlaying) {
-            clearTimeout(ytRevealTimer);
-            ytRevealTimer = setTimeout(revealTrailer, 1600);
+            clearTimeout(ytQualityFallbackTimer);
+            ytQualityFallbackTimer = setTimeout(revealTrailer, ytLockedHd ? 950 : 2400);
           }
         }
       } catch (err) {}
@@ -380,6 +438,8 @@
     function revealTrailer() {
       const isLower = state.zone === 'lower' || state.zone === 'continue' || state.zone === 'weather';
       if (!state.videoEnabled || state.artOnly || state.overlayKind || weatherFull.open || controlCenter.open || isLower || state.zone !== 'shelf' || !state.activeYtId) return;
+      clearTimeout(ytRevealTimer);
+      clearTimeout(ytQualityFallbackTimer);
       state.isYtPlaying = true;
       document.getElementById('stage')?.classList.add('trailer-live');
       if (ytContainer) ytContainer.classList.add('playing');
@@ -389,6 +449,9 @@
       clearTimeout(videoDelayTimer);
       clearInterval(ytListenTimer);
       clearTimeout(ytRevealTimer);
+      clearTimeout(ytQualityFallbackTimer);
+      ytLockedHd = false;
+      ytLastLoggedQuality = '';
       state.activeYtId = '';
       state.isYtPlaying = false;
       document.getElementById('stage')?.classList.remove('trailer-live');
@@ -411,7 +474,7 @@
         const nowLower = state.zone === 'lower' || state.zone === 'continue' || state.zone === 'weather';
         if (!state.videoEnabled || state.artOnly || state.overlayKind || weatherFull.open || controlCenter.open || nowLower || !ytContainer) return;
         state.activeYtId = validId;
-        const src = `https://www.youtube-nocookie.com/embed/${validId}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&playsinline=1&loop=1&playlist=${validId}&vq=hd1080&enablejsapi=1&origin=https%3A%2F%2Fbraviaos.app`;
+        const src = `https://www.youtube-nocookie.com/embed/${validId}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&fs=0&disablekb=1&playsinline=1&loop=1&playlist=${validId}&vq=hd2160&enablejsapi=1&origin=https%3A%2F%2Fbraviaos.app`;
         ytContainer.innerHTML = `<iframe id="ytFrame" src="${src}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
         const fr = document.getElementById('ytFrame');
         if (fr) {
@@ -423,6 +486,7 @@
                 if (fr.contentWindow) {
                   fr.contentWindow.postMessage('{"event":"listening","id":1}', 'https://www.youtube-nocookie.com');
                   fr.contentWindow.postMessage('{"event":"command","func":"mute","args":""}', 'https://www.youtube-nocookie.com');
+                  requestMaxYtQuality(fr);
                   fr.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', 'https://www.youtube-nocookie.com');
                 }
               } catch (e) {}
@@ -433,7 +497,7 @@
             ytListenTimer = setInterval(ping, 550);
           };
         }
-      }, 1050);
+      }, 900);
     }
     window.braviaOnOtherApps = function(list) {
       if (Array.isArray(list)) {
@@ -587,29 +651,162 @@
       return '';
     }
 
-    function renderTileMarkup(item, focused, attrName, idx) {
+    const SHOW_SHELF_IDS = new Set([
+      'gemini_app', 'appletvbox', 'appletv', 'netflix', 'hulu', 'hbomax', 'disneyplus', 'primevideo'
+    ]);
+
+    function resolveBrandHero(item) {
+      const pkg = String(item?.pkg || '').toLowerCase();
+      const name = String(item?.name || 'App');
+      const low = name.toLowerCase();
+      if (pkg === 'com.abclocal.wls.news' || (low.includes('abc') && low.includes('chicago'))) {
+        return {
+          category: 'Live News · Chicago',
+          tagline: 'Local headlines, breaking news & live broadcasts',
+          glowA: 'rgba(37, 99, 235, 0.56)',
+          glowB: 'rgba(217, 119, 6, 0.30)',
+          base: '#081326'
+        };
+      }
+      if (pkg.includes('.news') || /\b(abc\s*\d|nbc|cbs|fox\s*news|cnn|msnbc|bbc|news|noticias|telemundo|univision|weather)\b/i.test(low)) {
+        return {
+          category: 'Live News',
+          tagline: 'Live broadcasts, local updates & breaking stories',
+          glowA: 'rgba(37, 99, 235, 0.52)',
+          glowB: 'rgba(14, 165, 233, 0.28)',
+          base: '#081324'
+        };
+      }
+      if (pkg === 'com.nordvpn.android' || /\b(vpn|wireguard|tailscale|mullvad|proton|surfshark|expressvpn)\b/i.test(low + ' ' + pkg)) {
+        return {
+          category: 'Privacy & Security',
+          tagline: 'Encrypted VPN connection for your living room TV',
+          glowA: 'rgba(56, 118, 255, 0.58)',
+          glowB: 'rgba(14, 165, 233, 0.32)',
+          base: '#08132b'
+        };
+      }
+      if (pkg === 'com.spotify.tv.android' || low.includes('spotify')) {
+        return {
+          category: 'Music & Podcasts',
+          tagline: 'Playlists, albums & living-room listening',
+          glowA: 'rgba(29, 185, 84, 0.50)',
+          glowB: 'rgba(16, 185, 129, 0.24)',
+          base: '#071c12'
+        };
+      }
+      if (pkg === 'com.google.android.youtube.tvmusic' || low.includes('youtube music')) {
+        return {
+          category: 'Music & Concerts',
+          tagline: 'Albums, live performances & music videos',
+          glowA: 'rgba(225, 29, 72, 0.52)',
+          glowB: 'rgba(249, 115, 22, 0.22)',
+          base: '#1c090e'
+        };
+      }
+      if (pkg === 'com.amazon.amazonvideo.livingroom' || item?.id === 'primevideo') {
+        return {
+          category: 'Streaming · Prime Video',
+          tagline: 'Originals, films & live channels on Prime Video',
+          glowA: 'rgba(0, 168, 225, 0.54)',
+          glowB: 'rgba(30, 64, 175, 0.28)',
+          base: '#071426'
+        };
+      }
+      if (pkg === 'com.google.android.youtube.tv' || item?.id === 'youtube') {
+        return {
+          category: 'Video & Live Streams',
+          tagline: 'Channels, 4K concerts & subscriptions',
+          glowA: 'rgba(239, 68, 68, 0.50)',
+          glowB: 'rgba(245, 158, 11, 0.20)',
+          base: '#1b0a0c'
+        };
+      }
+      if (pkg === 'com.android.vending' || low.includes('play store')) {
+        return {
+          category: 'Apps & Updates',
+          tagline: 'Install and update Android TV apps',
+          glowA: 'rgba(59, 130, 246, 0.46)',
+          glowB: 'rgba(16, 185, 129, 0.28)',
+          base: '#0a1524'
+        };
+      }
+      if (pkg === 'com.google.android.play.games' || /\b(game|games|xbox|steam|geforce|moonlight)\b/i.test(low)) {
+        return {
+          category: 'Games',
+          tagline: 'Living-room gaming & achievements',
+          glowA: 'rgba(34, 197, 94, 0.46)',
+          glowB: 'rgba(59, 130, 246, 0.24)',
+          base: '#081912'
+        };
+      }
+      if (pkg === 'com.sony.dtv.tvx' || low === 'tv' || low === 'live tv') {
+        return {
+          category: 'Broadcast & Inputs',
+          tagline: 'Over-the-air channels & Sony Bravia tuner',
+          glowA: 'rgba(99, 102, 241, 0.46)',
+          glowB: 'rgba(56, 189, 248, 0.26)',
+          base: '#0c1224'
+        };
+      }
+      if (pkg === 'com.sonypicturescore' || low.includes('pictures core') || low.includes('bravia core')) {
+        return {
+          category: '4K IMAX Enhanced',
+          tagline: 'Pure Stream cinema built for Sony Bravia',
+          glowA: 'rgba(96, 165, 250, 0.44)',
+          glowB: 'rgba(234, 179, 8, 0.24)',
+          base: '#0c1322'
+        };
+      }
+      if (/\b(music|radio|podcast|tidal|pandora|deezer|iheart|sirius|soundcloud)\b/i.test(low)) {
+        return {
+          category: 'Music & Audio',
+          tagline: 'Listening on your living room speakers',
+          glowA: 'rgba(168, 85, 247, 0.46)',
+          glowB: 'rgba(59, 130, 246, 0.26)',
+          base: '#140c24'
+        };
+      }
+      return {
+        category: 'App',
+        tagline: 'Installed on Sony Bravia · Ready to open',
+        glowA: 'rgba(148, 163, 184, 0.36)',
+        glowB: 'rgba(59, 130, 246, 0.26)',
+        base: '#0d121d'
+      };
+    }
+
+    function renderTileContent(item, isHero) {
       const officialImg = resolveOfficialTile(item);
       let tileInner = '';
       let tileCls = '';
       if (officialImg) {
-        tileInner = `<img class="official-tile-img" src="${officialImg}" alt="${esc(item.name)}" decoding="async" />`;
+        tileInner = `<img class="official-tile-img" src="${officialImg}" alt="${esc(item.name)}" ${isHero ? '' : 'decoding="async"'} />`;
       } else if (item.pkg === 'com.android.vending') {
         tileCls = 'tile-playstore';
+        const svgW = isHero ? 64 : 40;
+        const svgH = isHero ? 70 : 44;
+        const fontSz = isHero ? 36 : 23;
         tileInner = `
-          <div style="display:flex;align-items:center;gap:12px;">
-            <svg width="40" height="44" viewBox="0 0 48 52" fill="none" aria-hidden="true">
+          <div style="display:flex;align-items:center;gap:${isHero ? 18 : 12}px;">
+            <svg width="${svgW}" height="${svgH}" viewBox="0 0 48 52" fill="none" aria-hidden="true">
               <path d="M4 3 L32 26 L4 49 Z" fill="#4285F4"/>
               <path d="M4 3 L38 20 L32 26 Z" fill="#34A853"/>
               <path d="M4 49 L32 26 L38 32 Z" fill="#EA4335"/>
               <path d="M32 26 L38 20 L46 26 L38 32 Z" fill="#FBBC05"/>
             </svg>
-            <span style="font-size:23px;font-weight:600;letter-spacing:-0.02em;color:#f5f6f8;">Play Store</span>
+            <span style="font-size:${fontSz}px;font-weight:600;letter-spacing:-0.02em;color:#f5f6f8;">Play Store</span>
           </div>`;
       } else if (item.banner && item.banner.length > 40) {
-        tileInner = `<img class="banner-img" src="${esc(item.banner)}" alt="${esc(item.name)}" decoding="async" />`;
+        tileInner = `<img class="banner-img" src="${esc(item.banner)}" alt="${esc(item.name)}" ${isHero ? '' : 'decoding="async"'} />`;
       } else {
         tileInner = `<div class="fallback-icon-inner">${esc(item.name)}</div>`;
       }
+      return { tileCls, tileInner };
+    }
+
+    function renderTileMarkup(item, focused, attrName, idx) {
+      const { tileCls, tileInner } = renderTileContent(item, false);
       return `
         <div class="tile-col ${focused ? 'focused' : ''}" ${attrName}="${idx}">
           <div class="tv-tile ${tileCls}">${tileInner}</div>
@@ -632,7 +829,7 @@
     const PROFILE_DEFS = [
       { id: 'profile1', label: 'Profile 1', avatar: '1', defaultLikes: ['Black Mirror', 'Marvel', 'Sci-Fi Thrillers', 'Netflix', 'Apple TV'] },
       { id: 'profile2', label: 'Profile 2', avatar: '2', defaultLikes: ['Prestige Drama', 'HBO Max', 'Apple TV', 'Comedy'] },
-      { id: 'together', label: 'Together', avatar: 'C+M', defaultLikes: ['Severance', 'The Gilded Age', 'HBO Max', 'Apple TV', 'Netflix'] }
+      { id: 'together', label: 'Together', avatar: '1+2', defaultLikes: ['Severance', 'The Gilded Age', 'HBO Max', 'Apple TV', 'Netflix'] }
     ];
 
     function loadTvPrefs() {
@@ -949,6 +1146,7 @@
       }
       for(const a of DOCK_APPS){
         if(a.id==='gemini_app'){
+          a.brandHero=null;
           if(liveNovaItems.length){
             a.shortName='Nova · '+(liveNovaLabel||'Trending Now');
             a.shows=liveNovaItems.slice(0,6).map(c=>({...c,stats:c.platform+' · '+c.stats}));
@@ -963,13 +1161,26 @@
           continue;
         }
         const provider=a.id==='appletvbox'?'appletv':(a.id || Object.keys(APP_PKG_MAP).find(k=>APP_PKG_MAP[k].pkg===a.pkg) || '');
-        const {recent,picks}=provider ? LocalPicks.rank(CATALOG,records,prefs,provider) : {recent:[],picks:[]};
-        const recentShows=recent.filter(r=>!r.appOnly).slice(0,4).map(decorate);
-        const livePlat=provider ? liveTrendingItems.filter(t=>t.appId===provider && !recentShows.some(r=>same(r,t))) : [];
-        const fallbackPicks=picks.filter(p=>!livePlat.some(t=>same(t,p)));
-        a.shows=recentShows.concat(livePlat,fallbackPicks).slice(0,6);
-        if(!a.shows.length && provider)a.shows=CATALOG.filter(c=>c.appId===provider);
-        if(!a.shows.length)a.shows=novaCross.length?novaCross.slice(0,6):(localAll.length?localAll:CATALOG.slice(0,4));
+        if(SHOW_SHELF_IDS.has(a.id) || SHOW_SHELF_IDS.has(provider)){
+          a.brandHero=null;
+          const {recent,picks}=provider ? LocalPicks.rank(CATALOG,records,prefs,provider) : {recent:[],picks:[]};
+          const recentShows=recent.filter(r=>!r.appOnly).slice(0,4).map(decorate);
+          const livePlat=provider ? liveTrendingItems.filter(t=>t.appId===provider && !recentShows.some(r=>same(r,t))) : [];
+          const fallbackPicks=picks.filter(p=>!livePlat.some(t=>same(t,p)));
+          a.shows=recentShows.concat(livePlat,fallbackPicks).slice(0,6);
+          if(!a.shows.length && provider)a.shows=CATALOG.filter(c=>c.appId===provider);
+          if(!a.shows.length)a.brandHero=resolveBrandHero(a);
+        }else if(provider==='youtube'){
+          const {recent}=LocalPicks.rank(CATALOG,records,prefs,'youtube');
+          const recentShows=recent.filter(r=>!r.appOnly).slice(0,6).map(decorate);
+          a.shows=recentShows;
+          a.brandHero=recentShows.length ? null : resolveBrandHero(a);
+        }else{
+          // Non-show apps (Live News like ABC7 Chicago, VPN like NordVPN, Music, Play Store, Games, Utilities)
+          // render an Apple TV 4K Brand Hero stage — NEVER fake cross-platform TV recommendations.
+          a.shows=[];
+          a.brandHero=resolveBrandHero(a);
+        }
       }
       state.cwIndex=Math.min(state.cwIndex,getCwRenderList().length-1);
       state.shelfIndex=Math.min(state.shelfIndex,Math.max(0,(DOCK_APPS[state.dockIndex]?.shows?.length||1)-1));
@@ -1118,23 +1329,44 @@
         }).join('');
       }
 
-      const shelfSig = app.id + '|' + app.shows.map(s => s.title + ':' + (s.bg||s.thumb||'')).join(',');
+      const key = appKey(app);
+      const hasShows = Array.isArray(app.shows) && app.shows.length > 0;
+      const shelfSig = hasShows
+        ? (key + '|shows|' + app.shows.map(s => s.title + ':' + (s.bg||s.thumb||'')).join(','))
+        : (key + '|brand|' + (app.brandHero?.category || '') + '|' + (app.banner ? app.banner.length : 0));
       if (shelfSig !== lastShelfSig) {
         lastShelfSig = shelfSig;
-        document.getElementById('shelfCards').innerHTML = app.shows.map((s, i) => {
-          const heroImg = s.bg || s.thumb || '';
-          const sub = s.recent
-            ? (s.played ? 'Continue Watching' : 'Opened recently')
-            : (app.id === 'gemini_app' ? (s.platformName || '') : '');
-          return `
-            <div class="shelf-card" data-shelf-idx="${i}">
-              <div class="shelf-card-thumb"><img src="${heroImg}" alt="" /></div>
-              <div class="shelf-card-meta">
-                <div class="shelf-card-caption">${esc(s.title)}</div>
-                ${sub ? `<div class="shelf-card-sub">${esc(sub)}</div>` : ''}
+        if (hasShows) {
+          document.getElementById('shelfCards').innerHTML = app.shows.map((s, i) => {
+            const heroImg = s.bg || s.thumb || '';
+            const sub = s.recent
+              ? (s.played ? 'Continue Watching' : 'Opened recently')
+              : (app.id === 'gemini_app' ? (s.platformName || '') : '');
+            return `
+              <div class="shelf-card" data-shelf-idx="${i}">
+                <div class="shelf-card-thumb"><img src="${heroImg}" alt="" /></div>
+                <div class="shelf-card-meta">
+                  <div class="shelf-card-caption">${esc(s.title)}</div>
+                  ${sub ? `<div class="shelf-card-sub">${esc(sub)}</div>` : ''}
+                </div>
+              </div>`;
+          }).join('');
+        } else {
+          const hero = app.brandHero || resolveBrandHero(app);
+          const { tileCls, tileInner } = renderTileContent(app, true);
+          document.getElementById('shelfCards').innerHTML = `
+            <div class="brand-hero-wrap">
+              <div class="brand-hero-stage" style="--bh-glow-a:${hero.glowA};--bh-glow-b:${hero.glowB};">
+                <div class="brand-hero-tile ${tileCls}">${tileInner}</div>
+                <div class="brand-hero-copy">
+                  <span class="brand-hero-eyebrow">${esc(hero.category)}</span>
+                  <h2 class="brand-hero-title">${esc(app.name)}</h2>
+                  <p class="brand-hero-tagline">${esc(hero.tagline)}</p>
+                  <span class="brand-hero-cta">Press OK to open</span>
+                </div>
               </div>
             </div>`;
-        }).join('');
+        }
       }
     }
 
@@ -1147,7 +1379,9 @@
 
       state.lowerIndex=Math.min(state.lowerIndex,lowerApps.length-1);
       const app = DOCK_APPS[state.dockIndex];
-      const show = app.shows[state.shelfIndex] || app.shows[0];
+      const hasShows = Array.isArray(app.shows) && app.shows.length > 0;
+      if (!hasShows && state.zone === 'shelf') state.zone = 'dock';
+      const show = hasShows ? (app.shows[state.shelfIndex] || app.shows[0]) : null;
       ensurePersistentDom(lowerApps, app);
 
       if (isRealTv) {
@@ -1169,6 +1403,16 @@
 
       const noModal = !state.overlayKind && !state.artOnly && !weatherFull.open && !controlCenter.open;
       st.classList.toggle('top-active', noModal && state.zone === 'top');
+      const isBrandHero = !hasShows && !!app.brandHero;
+      st.classList.toggle('brand-hero-mode', isBrandHero && !state.artOnly && !weatherFull.open);
+      if (isBrandHero) {
+        const bhBg = document.getElementById('brandHeroBg');
+        if (bhBg) {
+          bhBg.style.setProperty('--bh-glow-a', app.brandHero.glowA);
+          bhBg.style.setProperty('--bh-glow-b', app.brandHero.glowB);
+          bhBg.style.setProperty('--bh-base', app.brandHero.base);
+        }
+      }
       const wCard = document.getElementById('weatherCard');
       if (wCard) wCard.classList.toggle('focused', noModal && state.zone === 'weather');
       if (window.updateWeatherAnimState) window.updateWeatherAnimState();
@@ -1193,10 +1437,12 @@
 
       if (!state.artOnly && !weatherFull.open) {
         clearTimeout(heroTimer);
-        if(!state.currentBgSrc) setBackdrop(show.bg,show.thumb);
-        else if(show.bg!==state.currentBgSrc) {
-          // Keep the D-pad responsive during fast repeats.
-          heroTimer=setTimeout(()=>{if(!state.artOnly&&!weatherFull.open)setBackdrop(show.bg,show.thumb);},110);
+        if (show) {
+          if(!state.currentBgSrc) setBackdrop(show.bg,show.thumb);
+          else if(show.bg!==state.currentBgSrc) {
+            // Keep the D-pad responsive during fast repeats.
+            heroTimer=setTimeout(()=>{if(!state.artOnly&&!weatherFull.open)setBackdrop(show.bg,show.thumb);},110);
+          }
         }
       }
       if (noModal && state.zone === 'shelf' && state.videoEnabled && show && show.ytId && !show.played) {
@@ -1205,11 +1451,13 @@
         stopVideo();
       }
 
-      const hasRecent = app.shows.some(s => s.recent);
-      const sectionLabel = app.id === 'gemini_app'
-        ? (liveNovaLabel ? liveNovaLabel : (liveTrendingItems.length ? 'Trending Now' : 'Picked for You'))
-        : (hasRecent ? 'Continue Watching' : (app.shows.some(s => s.trending) ? 'Trending on ' + (app.shortName || app.name) : (app.shortName || app.name)));
-      const metaKey = app.id + '|' + sectionLabel;
+      const hasRecent = hasShows && app.shows.some(s => s.recent);
+      const sectionLabel = !hasShows
+        ? ''
+        : (app.id === 'gemini_app'
+            ? (liveNovaLabel ? liveNovaLabel : (liveTrendingItems.length ? 'Trending Now' : 'Picked for You'))
+            : (hasRecent ? 'Continue Watching' : (app.shows.some(s => s.trending) ? 'Trending on ' + (app.shortName || app.name) : (app.shortName || app.name))));
+      const metaKey = appKey(app) + '|' + sectionLabel;
       if (metaKey !== lastMetaKey) {
         lastMetaKey = metaKey;
         document.getElementById('showMeta').innerHTML = `<h2 class="shelf-section-title">${esc(sectionLabel)}</h2>`;
@@ -1217,17 +1465,19 @@
 
       const shelfEl = document.getElementById('shelfCards');
       const counterEl = document.getElementById('shelfCounter');
-      const showCount = app.shows.length;
+      const showCount = hasShows ? app.shows.length : 0;
       if (counterEl) counterEl.textContent = '';
       const maxShift = Math.max(0, showCount - 2);
-      const shiftCols = Math.min(maxShift, Math.max(0, state.shelfIndex));
+      const shiftCols = hasShows ? Math.min(maxShift, Math.max(0, state.shelfIndex)) : 0;
       shelfEl.style.transform = `translateX(-${shiftCols * 782}px)`;
 
       // ZERO-FLASH FOCUS TOGGLES ONLY (NO DOM RECREATION!)
-      const shelfNodes = shelfEl.children;
-      for (let i = 0; i < shelfNodes.length; i++) {
-        shelfNodes[i].classList.toggle('focused', noModal && state.zone === 'shelf' && state.shelfIndex === i);
-        shelfNodes[i].classList.toggle('active', state.shelfIndex === i);
+      if (hasShows) {
+        const shelfNodes = shelfEl.children;
+        for (let i = 0; i < shelfNodes.length; i++) {
+          shelfNodes[i].classList.toggle('focused', noModal && state.zone === 'shelf' && state.shelfIndex === i);
+          shelfNodes[i].classList.toggle('active', state.shelfIndex === i);
+        }
       }
 
       const dockNodes = document.getElementById('dockGrid').children;
@@ -1269,7 +1519,7 @@
         cls: 'cc-row-3',
         items: () => PROFILE_DEFS.map(p => ({
           title: p.label,
-          sub: p.id === 'together' ? 'Shared household' : 'Personal',
+          sub: p.id === 'together' ? 'Shared' : 'Personal',
           active: tvPrefs.profileId === p.id,
           run: () => {
             tvPrefs.profileId = p.id;
@@ -1746,13 +1996,13 @@
 
       if (key === 'ArrowLeft') {
         if (state.zone === 'dock') { state.dockIndex = (state.dockIndex - 1 + DOCK_APPS.length) % DOCK_APPS.length; state.shelfIndex = 0; }
-        else if (state.zone === 'shelf') state.shelfIndex = (state.shelfIndex - 1 + app.shows.length) % app.shows.length;
+        else if (state.zone === 'shelf' && app.shows.length) state.shelfIndex = (state.shelfIndex - 1 + app.shows.length) % app.shows.length;
         else if (state.zone === 'top') state.topIndex = (state.topIndex - 1 + TOP_COUNT) % TOP_COUNT;
         else if (state.zone === 'lower' && lowerApps.length) state.lowerIndex = (state.lowerIndex - 1 + lowerApps.length) % lowerApps.length;
         else if (state.zone === 'continue') { const cwLen = getCwRenderList().length; state.cwIndex = (state.cwIndex - 1 + cwLen) % cwLen; }
       } else if (key === 'ArrowRight') {
         if (state.zone === 'dock') { state.dockIndex = (state.dockIndex + 1) % DOCK_APPS.length; state.shelfIndex = 0; }
-        else if (state.zone === 'shelf') state.shelfIndex = (state.shelfIndex + 1) % app.shows.length;
+        else if (state.zone === 'shelf' && app.shows.length) state.shelfIndex = (state.shelfIndex + 1) % app.shows.length;
         else if (state.zone === 'top') state.topIndex = (state.topIndex + 1) % TOP_COUNT;
         else if (state.zone === 'lower' && lowerApps.length) state.lowerIndex = (state.lowerIndex + 1) % lowerApps.length;
         else if (state.zone === 'continue') { const cwLen = getCwRenderList().length; state.cwIndex = (state.cwIndex + 1) % cwLen; }
@@ -1771,13 +2021,13 @@
             state.zone = 'dock';
           }
         } else if (state.zone === 'dock') {
-          state.zone = 'shelf';
+          state.zone = (app.shows && app.shows.length > 0) ? 'shelf' : 'top';
         } else if (state.zone === 'shelf') {
           state.zone = 'top';
         }
       } else if (key === 'ArrowDown') {
         if (state.zone === 'top') {
-          state.zone = 'shelf';
+          state.zone = (app.shows && app.shows.length > 0) ? 'shelf' : 'dock';
         } else if (state.zone === 'shelf') {
           state.zone = 'dock';
         } else if (state.zone === 'dock' && lowerApps.length) {
@@ -1819,7 +2069,7 @@
 
         if (state.zone === 'shelf') {
           const pickedShow = app.shows[state.shelfIndex] || app.shows[0];
-          launchContinueWatchingItem(pickedShow);
+          if (pickedShow) launchContinueWatchingItem(pickedShow);
         } else if (app.action === 'gemini_app') {
           openOverlay('gemini', false);
         } else if (app.action === 'hdmi1') {
