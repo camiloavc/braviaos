@@ -216,6 +216,12 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            private final Bitmap blankPoster = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                // Prevent Android WebView's pixelated grey default Play icon from flashing before trailer frames paint
+                return blankPoster;
+            }
             @Override
             public boolean onConsoleMessage(ConsoleMessage cm) {
                 return true;

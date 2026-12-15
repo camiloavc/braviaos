@@ -347,6 +347,8 @@
 
     let ytQualityFallbackTimer = null;
     let ytLockedHd = false;
+    let ytPlaying = false;
+    let ytCurrentTime = 0;
     let ytLastLoggedQuality = '';
 
     const ytContainer = document.getElementById('ytContainer');
@@ -370,6 +372,22 @@
       } catch (e) {}
     }
 
+    function hideTrailerSurfaceOnly() {
+      clearTimeout(ytRevealTimer);
+      clearTimeout(ytQualityFallbackTimer);
+      state.isYtPlaying = false;
+      document.getElementById('stage')?.classList.remove('trailer-live');
+      if (ytContainer) ytContainer.classList.remove('playing');
+    }
+
+    function maybeRevealCleanTrailer() {
+      if (!ytPlaying || state.isYtPlaying || !state.activeYtId) return;
+      // Wait until video has actually progressed past YouTube's play button & initial controls fade-out (>= 1.8s)
+      if (ytCurrentTime >= 1.8 && (ytLockedHd || ytCurrentTime >= 2.6)) {
+        revealTrailer();
+      }
+    }
+
     window.addEventListener('message', (e) => {
       if (e.origin !== 'https://www.youtube-nocookie.com' || !e.data || typeof e.data !== 'string') return;
       try {
@@ -383,10 +401,16 @@
             fr.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', 'https://www.youtube-nocookie.com');
           }
         }
-        if (msg.event === 'onError') clearInterval(ytListenTimer);
+        if (msg.event === 'onError') {
+          clearInterval(ytListenTimer);
+          hideTrailerSurfaceOnly();
+        }
         if (msg.event === 'infoDelivery' && msg.info) {
           if (Array.isArray(msg.info.availableQualityLevels) && msg.info.availableQualityLevels.length) {
             requestMaxYtQuality(fr, msg.info.availableQualityLevels);
+          }
+          if (typeof msg.info.currentTime === 'number' && Number.isFinite(msg.info.currentTime)) {
+            ytCurrentTime = msg.info.currentTime;
           }
           if (typeof msg.info.playbackQuality === 'string' && msg.info.playbackQuality) {
             const q = msg.info.playbackQuality;
@@ -394,13 +418,7 @@
               ytLastLoggedQuality = q;
               Bridge.logTrailerQuality?.(state.activeYtId, q);
             }
-            if (isHdYtQuality(q) && !ytLockedHd) {
-              ytLockedHd = true;
-              if (!state.isYtPlaying && state.activeYtId) {
-                clearTimeout(ytRevealTimer);
-                ytRevealTimer = setTimeout(revealTrailer, 950);
-              }
-            }
+            if (isHdYtQuality(q)) ytLockedHd = true;
           }
         }
         if (msg.event === 'onPlaybackQualityChange' && typeof msg.info === 'string') {
@@ -409,33 +427,41 @@
             ytLastLoggedQuality = q;
             Bridge.logTrailerQuality?.(state.activeYtId, q);
           }
-          if (isHdYtQuality(q) && !ytLockedHd) {
-            ytLockedHd = true;
-            if (!state.isYtPlaying && state.activeYtId) {
-              clearTimeout(ytRevealTimer);
-              ytRevealTimer = setTimeout(revealTrailer, 950);
-            }
-          }
+          if (isHdYtQuality(q)) ytLockedHd = true;
         }
         const ps = (msg.event === 'infoDelivery' && msg.info && typeof msg.info.playerState === 'number')
           ? msg.info.playerState
           : (msg.event === 'onStateChange' ? msg.info : null);
         if (ps === 1) {
+          ytPlaying = true;
           clearInterval(ytListenTimer);
           requestMaxYtQuality(fr);
           if (!state.isYtPlaying) {
-            clearTimeout(ytQualityFallbackTimer);
-            ytQualityFallbackTimer = setTimeout(revealTrailer, ytLockedHd ? 950 : 2400);
+            maybeRevealCleanTrailer();
+            if (!state.isYtPlaying && !ytQualityFallbackTimer) {
+              ytQualityFallbackTimer = setTimeout(() => {
+                ytQualityFallbackTimer = null;
+                if (ytPlaying) revealTrailer();
+              }, 2400);
+            }
           }
+        } else if (ps === 0 || ps === 2 || ps === 3 || ps === -1) {
+          // Hide cleanly back to the crisp 1080p poster during buffering, loop boundary, or pause (zero spinner/play icon!)
+          ytPlaying = false;
+          if (ps === 0 || ps === -1) ytCurrentTime = 0;
+          hideTrailerSurfaceOnly();
+        } else if (ytPlaying && !state.isYtPlaying) {
+          maybeRevealCleanTrailer();
         }
       } catch (err) {}
     });
 
     function revealTrailer() {
       const isLower = state.zone === 'lower' || state.zone === 'continue' || state.zone === 'weather';
-      if (!state.videoEnabled || state.artOnly || state.overlayKind || weatherFull.open || controlCenter.open || isLower || state.zone !== 'shelf' || !state.activeYtId) return;
+      if (!ytPlaying || !state.videoEnabled || state.artOnly || state.overlayKind || weatherFull.open || controlCenter.open || isLower || state.zone !== 'shelf' || !state.activeYtId) return;
       clearTimeout(ytRevealTimer);
       clearTimeout(ytQualityFallbackTimer);
+      ytQualityFallbackTimer = null;
       state.isYtPlaying = true;
       document.getElementById('stage')?.classList.add('trailer-live');
       if (ytContainer) ytContainer.classList.add('playing');
@@ -446,7 +472,10 @@
       clearInterval(ytListenTimer);
       clearTimeout(ytRevealTimer);
       clearTimeout(ytQualityFallbackTimer);
+      ytQualityFallbackTimer = null;
       ytLockedHd = false;
+      ytPlaying = false;
+      ytCurrentTime = 0;
       ytLastLoggedQuality = '';
       state.activeYtId = '';
       state.isYtPlaying = false;
