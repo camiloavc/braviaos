@@ -20,18 +20,14 @@ public final class ArtCatalog {
     }
 
     public static final Piece[] PIECES = new Piece[] {
-        new Piece("art/u01_ceroker_perpetuo_socorro.jpg", "Barrio Creativo · Perpetuo Socorro", "Ceroker (@atresmanosestudio) · Medellín"),
-        new Piece("art/u02_ceroker_lyon_france.jpg", "Peinture Fraîche Festival", "Ceroker · Lyon, France"),
-        new Piece("art/u03_ceroker_felicidad_zorro.jpg", "La Felicidad del Zorro", "Ceroker · Bogotá Street Mural"),
-        new Piece("art/u04_ceroker_medellin_corner.jpg", "Perpetuo Socorro Street Corner", "Ceroker · Medellín, Colombia"),
-        new Piece("art/u05_ceroker_cafe_color.jpg", "Café y Color · Perpetuo Socorro", "Ceroker · Medellín Street Mural"),
-        new Piece("art/u06_ceroker_camino_guerrero.jpg", "El Camino del Guerrero", "Ceroker · Urban Wall Mural"),
-        new Piece("art/u07_ceroker_pintaramanga.jpg", "Pintaramanga", "Ceroker · Bucaramanga, Colombia"),
-        new Piece("art/u08_chicago_brick_mural.jpg", "Chicago Geometric Brick Mural", "Real Street Art · Chicago, Illinois"),
-        new Piece("art/u09_chicago_chromatic_wall.jpg", "Chromatic Graffiti Wall", "Real Street Art · Chicago, Illinois"),
-        new Piece("art/u10_london_megaro_facade.jpg", "King's Cross Painted Facade", "Real Urban Mural · London, UK"),
-        new Piece("art/u11_shoreditch_jimmyc.jpg", "Whitby Street Aerosol Portrait", "JimmyC · Shoreditch, London"),
-        new Piece("art/u12_bogota_candelaria_mural.jpg", "La Candelaria Graffiti House", "Real Street Art · Bogotá, Colombia")
+        new Piece("art/u01_ceroker_perpetuo_socorro.jpg", "Barrio Creativo · Perpetuo Socorro", "Ceroker · A Tres Manos (@atresmanosestudio) · Medellín"),
+        new Piece("art/u03_ceroker_felicidad_zorro.jpg", "La Felicidad del Zorro", "Ceroker & Laura Arenas (@ceroker · @lauraarenask) · Bogotá"),
+        new Piece("art/u05_ceroker_cafe_color.jpg", "Café y Color · Perpetuo Socorro", "Ceroker (@ceroker) · Medellín"),
+        new Piece("art/u06_ceroker_camino_guerrero.jpg", "El Camino del Guerrero", "Ceroker (@ceroker) · El Cubo, 2013"),
+        new Piece("art/u07_ceroker_pintaramanga.jpg", "Pintaramanga", "Ceroker · A Tres Manos (@atresmanosestudio) · Bucaramanga"),
+        new Piece("art/u08_chicago_brick_mural.jpg", "Chicago Geometric Brick Mural", "Chicago Street Art · Photo by Erik Cooper (CC BY 2.0)"),
+        new Piece("art/u09_chicago_chromatic_wall.jpg", "Chromatic Graffiti Wall", "Chicago Street Art · Photo by Erik Cooper (CC BY 2.0)"),
+        new Piece("art/u11_shoreditch_jimmyc.jpg", "The Whitby Street Lady", "JimmyC · James Cochran (@akajimmyc) · Shoreditch, London")
     };
 
     public static Bitmap loadStandard(AssetManager assets, int index) {

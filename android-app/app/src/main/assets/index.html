@@ -1782,27 +1782,62 @@
     .stage.scrolled .gallery-credits,
     body:not(.tv-mode) .gallery-credits { opacity: 1; }
 
-    /* ── MUSEUM PURE ART PLAQUE & MATCHED CLOCK ── */
+    /* ── MUSEUM PURE ART PLAQUE & MATCHED CLOCK (Always-visible refined artist signature!) ── */
     .pure-plaque {
       position: fixed;
       left: var(--pad);
       bottom: 48px;
       z-index: 30;
-      padding: 15px 22px;
+      padding: 14px 22px;
       border-radius: 20px;
-      background: rgba(20, 20, 24, 0.52);
+      background: rgba(16, 18, 24, 0.56);
       backdrop-filter: blur(28px) saturate(175%);
       -webkit-backdrop-filter: blur(28px) saturate(175%);
-      border: 0.75px solid rgba(255, 255, 255, 0.16);
+      border: 0.75px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
       color: #ffffff;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 550ms ease;
+      transition: opacity 550ms ease, background-color 420ms ease, border-color 420ms ease, bottom 420ms ease, left 420ms ease;
     }
 
-    .pure-plaque.show { opacity: 1; }
+    /* Stays subtly visible at all times in Art Mode so the real artist signature/credit always appears */
+    .stage.art-only .pure-plaque { opacity: 0.84; }
+    .stage.art-only .pure-plaque.show { opacity: 1; }
+
+    /* In Museum Framed (Passe-Partout) mode, render like an engraved gallery label on the warm ivory mat */
+    .stage.art-only.framed .pure-plaque {
+      left: 108px;
+      bottom: 10px;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 0;
+      box-shadow: none;
+      opacity: 0.92;
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .stage.art-only.framed .pure-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #24211d;
+      letter-spacing: -0.015em;
+    }
+
+    .stage.art-only.framed .pure-style {
+      font-size: 14px;
+      font-weight: 500;
+      color: #5b554c;
+      margin-top: 0;
+    }
+
     .pure-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; }
-    .pure-style { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .pure-style { font-size: 14px; color: rgba(255, 255, 255, 0.84); margin-top: 3px; }
 
     .pure-clock {
       position: fixed;
@@ -2297,9 +2332,13 @@
     .sheet-grid .sheet-item {min-width:0}
     .cw-card .cw-thumb img {object-fit:cover}
     /* tvOS 26 Liquid Glass performance tuning on Sony MediaTek WebView (preserve real frosted glass on static Dock + clock pill, no clunky white outlines!) */
-    body.tv-mode .overlay, body.tv-mode .sheet, body.tv-mode .overlay.gemini-voice-mode {
+    body.tv-mode .overlay, body.tv-mode .sheet, body.tv-mode .overlay.gemini-voice-mode, body.tv-mode .pure-plaque, body.tv-mode .pure-clock {
       -webkit-backdrop-filter:none;
       backdrop-filter:none;
+    }
+    body.tv-mode .stage.art-only:not(.framed) .pure-plaque,
+    body.tv-mode .stage.art-only:not(.framed) .pure-clock {
+      background: rgba(16, 18, 24, 0.72);
     }
     body.tv-mode .stage:not(.art-only) .bg-layer {transition:opacity 240ms ease-out;will-change:opacity}
     body.tv-mode .tv-tile, body.tv-mode .shelf-card-thumb, body.tv-mode .cw-card {transition:transform 180ms var(--spring), box-shadow 180ms ease-out}
@@ -2424,10 +2463,10 @@
 
         <div class="lower-meta-bar">
           <h2 class="lower-heading">More Apps, Live Weather &amp; 4K Gallery</h2>
-          <span id="lowerCount" class="lower-count num">12 gallery artworks</span>
+          <span id="lowerCount" class="lower-count num">8 gallery artworks</span>
         </div>
         <footer class="gallery-credits">
-          Urban art collection · Bogotá, Medellín, Bucaramanga, Lyon, Chicago and London · Artist details in the gallery
+          Urban art collection · Medellín, Bogotá, Bucaramanga, Chicago and London · Artist credits displayed on every piece
         </footer>
       </section>
     </main>

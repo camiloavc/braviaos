@@ -50,18 +50,14 @@
     };
 
     const ARTWORKS = [
-      { src: 'art/u01_ceroker_perpetuo_socorro.jpg', thumb: 'art_thumbs/u01_ceroker_perpetuo_socorro.jpg', title: 'Barrio Creativo · Perpetuo Socorro', style: 'Ceroker (@atresmanosestudio) · Medellín' },
-      { src: 'art/u02_ceroker_lyon_france.jpg', thumb: 'art_thumbs/u02_ceroker_lyon_france.jpg', title: 'Peinture Fraîche Festival', style: 'Ceroker · Lyon, France' },
-      { src: 'art/u03_ceroker_felicidad_zorro.jpg', thumb: 'art_thumbs/u03_ceroker_felicidad_zorro.jpg', title: 'La Felicidad del Zorro', style: 'Ceroker · Bogotá Street Mural' },
-      { src: 'art/u04_ceroker_medellin_corner.jpg', thumb: 'art_thumbs/u04_ceroker_medellin_corner.jpg', title: 'Perpetuo Socorro Street Corner', style: 'Ceroker · Medellín, Colombia' },
-      { src: 'art/u05_ceroker_cafe_color.jpg', thumb: 'art_thumbs/u05_ceroker_cafe_color.jpg', title: 'Café y Color · Perpetuo Socorro', style: 'Ceroker · Medellín Street Mural' },
-      { src: 'art/u06_ceroker_camino_guerrero.jpg', thumb: 'art_thumbs/u06_ceroker_camino_guerrero.jpg', title: 'El Camino del Guerrero', style: 'Ceroker · Urban Wall Mural' },
-      { src: 'art/u07_ceroker_pintaramanga.jpg', thumb: 'art_thumbs/u07_ceroker_pintaramanga.jpg', title: 'Pintaramanga', style: 'Ceroker · Bucaramanga, Colombia' },
-      { src: 'art/u08_chicago_brick_mural.jpg', thumb: 'art_thumbs/u08_chicago_brick_mural.jpg', title: 'Chicago Geometric Brick Mural', style: 'Real Street Art · Chicago, Illinois' },
-      { src: 'art/u09_chicago_chromatic_wall.jpg', thumb: 'art_thumbs/u09_chicago_chromatic_wall.jpg', title: 'Chromatic Graffiti Wall', style: 'Real Street Art · Chicago, Illinois' },
-      { src: 'art/u10_london_megaro_facade.jpg', thumb: 'art_thumbs/u10_london_megaro_facade.jpg', title: "King's Cross Painted Facade", style: 'Real Urban Mural · London, UK' },
-      { src: 'art/u11_shoreditch_jimmyc.jpg', thumb: 'art_thumbs/u11_shoreditch_jimmyc.jpg', title: 'Whitby Street Aerosol Portrait', style: 'JimmyC · Shoreditch, London' },
-      { src: 'art/u12_bogota_candelaria_mural.jpg', thumb: 'art_thumbs/u12_bogota_candelaria_mural.jpg', title: 'La Candelaria Graffiti House', style: 'Real Street Art · Bogotá, Colombia' }
+      { src: 'art/u01_ceroker_perpetuo_socorro.jpg', thumb: 'art_thumbs/u01_ceroker_perpetuo_socorro.jpg', title: 'Barrio Creativo · Perpetuo Socorro', style: 'Ceroker · A Tres Manos (@atresmanosestudio) · Medellín' },
+      { src: 'art/u03_ceroker_felicidad_zorro.jpg', thumb: 'art_thumbs/u03_ceroker_felicidad_zorro.jpg', title: 'La Felicidad del Zorro', style: 'Ceroker & Laura Arenas (@ceroker · @lauraarenask) · Bogotá' },
+      { src: 'art/u05_ceroker_cafe_color.jpg', thumb: 'art_thumbs/u05_ceroker_cafe_color.jpg', title: 'Café y Color · Perpetuo Socorro', style: 'Ceroker (@ceroker) · Medellín' },
+      { src: 'art/u06_ceroker_camino_guerrero.jpg', thumb: 'art_thumbs/u06_ceroker_camino_guerrero.jpg', title: 'El Camino del Guerrero', style: 'Ceroker (@ceroker) · El Cubo, 2013' },
+      { src: 'art/u07_ceroker_pintaramanga.jpg', thumb: 'art_thumbs/u07_ceroker_pintaramanga.jpg', title: 'Pintaramanga', style: 'Ceroker · A Tres Manos (@atresmanosestudio) · Bucaramanga' },
+      { src: 'art/u08_chicago_brick_mural.jpg', thumb: 'art_thumbs/u08_chicago_brick_mural.jpg', title: 'Chicago Geometric Brick Mural', style: 'Chicago Street Art · Photo by Erik Cooper (CC BY 2.0)' },
+      { src: 'art/u09_chicago_chromatic_wall.jpg', thumb: 'art_thumbs/u09_chicago_chromatic_wall.jpg', title: 'Chromatic Graffiti Wall', style: 'Chicago Street Art · Photo by Erik Cooper (CC BY 2.0)' },
+      { src: 'art/u11_shoreditch_jimmyc.jpg', thumb: 'art_thumbs/u11_shoreditch_jimmyc.jpg', title: 'The Whitby Street Lady', style: 'JimmyC · James Cochran (@akajimmyc) · Shoreditch, London' }
     ];
 
     // Nova leads Slot #1 of the main Dock so your multi-app AI picks greet you first!
@@ -1027,11 +1023,11 @@
     // Text-free ambient art ONLY as offline emergency backdrop — NEVER another show's poster!
     const ABSTRACT_FALLBACKS = [
       { bg: 'art/u01_ceroker_perpetuo_socorro.jpg', thumb: 'art_thumbs/u01_ceroker_perpetuo_socorro.jpg' },
-      { bg: 'art/u02_ceroker_lyon_france.jpg', thumb: 'art_thumbs/u02_ceroker_lyon_france.jpg' },
       { bg: 'art/u03_ceroker_felicidad_zorro.jpg', thumb: 'art_thumbs/u03_ceroker_felicidad_zorro.jpg' },
+      { bg: 'art/u05_ceroker_cafe_color.jpg', thumb: 'art_thumbs/u05_ceroker_cafe_color.jpg' },
+      { bg: 'art/u06_ceroker_camino_guerrero.jpg', thumb: 'art_thumbs/u06_ceroker_camino_guerrero.jpg' },
       { bg: 'art/u08_chicago_brick_mural.jpg', thumb: 'art_thumbs/u08_chicago_brick_mural.jpg' },
-      { bg: 'art/u09_chicago_chromatic_wall.jpg', thumb: 'art_thumbs/u09_chicago_chromatic_wall.jpg' },
-      { bg: 'art/u12_bogota_candelaria_mural.jpg', thumb: 'art_thumbs/u12_bogota_candelaria_mural.jpg' }
+      { bg: 'art/u09_chicago_chromatic_wall.jpg', thumb: 'art_thumbs/u09_chicago_chromatic_wall.jpg' }
     ];
 
     // Keep JavaScript selections distinct from Android-confirmed playback.

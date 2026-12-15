@@ -59,7 +59,8 @@ public class ArtDreamService extends DreamService {
         @Override
         public void run() {
             if (plaque != null && !detached) {
-                plaque.animate().alpha(0f).setDuration(900).start();
+                // Keep a discreet museum artist signature visible on screen
+                plaque.animate().alpha(0.78f).setDuration(900).start();
             }
         }
     };
