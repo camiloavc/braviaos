@@ -1,0 +1,76 @@
+const {chromium}=require('playwright');
+const fs=require('fs'), root=require('path').resolve(__dirname,'../android-app/app/src/main/assets');
+const dir=fs.mkdtempSync(require('path').join(require('os').tmpdir(),'BraviaUITest-'));
+(async()=>{
+const b=await chromium.launch({executablePath:"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",headless:true,chromiumSandbox:true,args:['--disable-background-networking','--disable-sync','--disable-component-update','--no-first-run','--no-default-browser-check']});
+try{
+const p=await b.newPage({viewport:{width:1920,height:1080}, serviceWorkers:'block'});
+p.on("pageerror",e=>{process.exitCode=1;console.log("pageerror",e.message)});
+await p.route('**/*',r=>{
+ const u=new URL(r.request().url());
+ if(u.origin==='https://braviaos.app' && /^\/(index\.html|(?:[\w-]+\/)*[\w-]+\.(?:jpg|webp|png|woff2|svg|js))$/.test(u.pathname) && fs.existsSync(root+u.pathname))return r.fulfill({path:root+u.pathname});
+ return r.abort();
+});
+await p.addInitScript(()=>{
+ window.calls=[]; window.samples={profile1:[{title:'Black Mirror',appId:'netflix',played:true,ts:77,progress:27},{title:'<img src=x onerror=alert(1)>',appId:'disneyplus',played:true,ts:76},{title:'Only on YouTube',appId:'youtube',played:true,ts:75,video:'abcdefghij1'}],profile2:[]};
+ window.BraviaBridge=new Proxy({getLocalSessions(id){return JSON.stringify(samples[id]||[])},isInstalled(){return true},getAppBanner(){return ''},getOtherAppsJson(){return JSON.stringify(['NordVPN','Play Games','Play Store','SONY PICTURES CORE','TV','YouTube Music'].map((name,i)=>({name,pkg:['com.nordvpn.android','com.google.android.play.games','com.android.vending','com.sonypicturescore','com.sony.dtv.tvx','com.google.android.youtube.tvmusic'][i]})))},hasGeminiKey(){return true},getCapturedPlaybackJson(){return '[]'},getCapturedArtMapJson(){return '{}'},getHdmiInputsJson(){return '[]'}},{get:(t,k)=>t[k]||((...args)=>window.calls.push([k,...args]))});
+});
+const snap=async(name)=>{await p.waitForTimeout(820);await p.screenshot({path:dir+'/'+name+'.png'});};
+const press=async(...keys)=>{for(const k of keys)await p.evaluate(k=>window.braviaKey(k),k)};
+const stateNow=async()=>console.log(await p.evaluate(()=>({zone:state.zone,lower:state.lowerIndex,dock:state.dockIndex, nLower:getLowerApps().length,selected:document.querySelector('.tile-col.focused')?.textContent.trim(), yt:!!document.querySelector('iframe'), opacity:getComputedStyle(ytContainer).opacity, raf:!!weatherState.rafId,cc:controlCenter.open, action:calls.filter(([k])=>k.match(/launch|openApple/)).at(-1)})));
+await p.goto('https://braviaos.app/index.html');
+
+const assert=require('node:assert/strict');
+const get=async js=>p.evaluate(js);
+await press("ArrowRight","ArrowRight");
+assert.equal(await get("DOCK_APPS[state.dockIndex].shows[0].title"),"Black Mirror");
+await snap("app30");
+await press('ArrowUp','Enter');
+assert.equal(await get("calls.at(-1)[0]"),"launchShowDeepLink");
+await press("ArrowDown","ControlCenter");
+assert.equal(await get("document.querySelectorAll('.tile-col.focused').length"),0);
+await press("ArrowRight","Enter");
+assert.equal(await get('cwItems.length'),0);
+await press("Escape");
+await press("ArrowDown","ArrowDown","ArrowDown","ArrowUp");
+assert.equal(await get("state.lowerIndex"),8);
+await press('ControlCenter','ArrowLeft','Enter','Escape');
+assert.equal(await get('cwItems.length'),3);
+assert.equal(await get("document.querySelectorAll('iframe,.cw-show-title img').length"),0);
+await press("Gemini","ArrowRight","Enter");
+assert.equal(await get('state.overlayKind'),'genres');
+await snap("genres30");
+assert.equal(await get("calls.filter(c=>/askGemini|requestHelp|runNova|lookup|Trailer/.test(c[0])).length"),0);
+await press('ArrowRight','Enter');
+assert.deepEqual(await get("calls.at(-1).slice(0,3)"),["askGemini","Comedy","genre"]);
+await press('Escape');
+await get("braviaOnGeminiResult({action:'agent_play',target:'netflix'},requestId-1)");
+assert.equal(await get("calls.some(c=>c[0]==='requestHelp')"),false);
+await press('Gemini','ArrowLeft','Enter');
+assert.equal(await get("state.overlayKind"),"recents");
+await press('ArrowLeft','Enter');
+assert.equal(await get("state.overlayKind"),"clear");
+await press('Enter');
+assert.equal(await get("cwItems.length"),3);
+await get("openProvider(APP_PKG_MAP.hulu.pkg,'Hulu');braviaOnResume()");
+assert.equal(await get("cwItems.at(-1).appOnly"),true);
+assert.equal(await get("DOCK_APPS[3].shows.some(s=>s.appOnly)"),false);
+assert.equal(await get("calls.filter(c=>c[0]==='homeReady').length"),1);
+await get("state.zone='dock';state.dockIndex=0;render()");
+await press('ArrowDown','Enter');
+assert.equal(await get('state.overlayKind'),'recents');
+await press('ArrowRight','Enter');
+assert.equal(await get('calls.at(-1)[2]'),'https://www.youtube.com/watch?v=abcdefghij1');
+await get("state.zone='dock';state.dockIndex=2;render()");
+await snap("app30b");
+await get("window.samples.profile1=[]; openOverlay('gemini');");
+await press('ArrowLeft','Enter','ArrowLeft','Enter','ArrowRight','Enter');
+assert.equal(await get("cwItems.length"),0);
+assert.equal(await get("calls.filter(c=>c[0]==='clearLocalSessions'&&c[1]==='profile1').length"),1);
+await get("state.dockIndex=0;state.zone='dock';render();");
+await press("ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight","ArrowRight");
+await p.waitForTimeout(430);
+assert.equal(await get("document.querySelector('.bg-layer.visible').getAttribute('src')"),await get("DOCK_APPS[0].shows[0].bg"));
+console.log("PASS D-pad, profiles, provider selection, deep links, no iframe, no implicit cloud, explicit genre, stale callback");
+}finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

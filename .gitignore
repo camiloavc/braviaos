@@ -1,0 +1,21 @@
+# Build artifacts & compiled binaries
+*.apk
+*.idsig
+*.keystore
+*.jks
+android-app/build.*/
+android-app/build/
+tools/
+
+# Local secrets, certs & environment configs
+*.env
+*.pem
+*.key
+*.dat
+android-app/app/src/main/res/raw/nova_cert.pem
+
+# OS & editor junk
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/

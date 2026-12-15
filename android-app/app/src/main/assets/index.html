@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src https://www.youtube-nocookie.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BraviaOS — Living Room</title>
+  <style>
+    @font-face {
+      font-family: "Inter";
+      src: url("fonts/inter-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("fonts/inter-500.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("fonts/inter-600.woff2") format("woff2");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    /*
+      BraviaOS v15 — 100% English Apple TV 4K / tvOS 26 Liquid Glass + Dedicated Gemini App Hub
+      - Borderless 5:3 (800x480) official studio tiles + dedicated Gemini App Tile
+      - Elastic Apple spring focus physics (cubic-bezier(0.34, 1.42, 0.64, 1))
+      - Compact Liquid Glass Dock with zero label noise inside
+      - Full-screen ✨ Gemini App Hub with auto-curated household picks (Black Mirror, Marvel, Netflix, Apple TV)
+      - Warm Gemini 3.8 Neural Human Voice (Aoede, en-US / es-US), store=false privacy
+    */
+    :root {
+      --ground: #0f1219;
+      --glass-dock: rgba(34, 34, 38, 0.40);
+      --glass-pill: rgba(24, 24, 28, 0.36);
+      --glass-edge: rgba(255, 255, 255, 0.14);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.74);
+      --faint: rgba(255, 255, 255, 0.54);
+      --primary: #f5f5f7;
+      --primary-ink: #090a0d;
+      --accent-continue: #f5b942;
+      --accent-live: #34d399;
+      --pad: 72px;
+      --gap: 28px;
+      --radius-tile: 22px;
+      --radius-dock: 44px;
+      --radius-poster: 26px;
+      --radius-pill: 999px;
+      --spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--ground);
+      color: var(--text);
+      font-family: var(--font);
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    body.tv-mode {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--ground);
+      overflow: hidden;
+    }
+
+    body.tv-mode .stage {
+      width: 1920px;
+      height: 1080px;
+    }
+
+    /* Full-bleed cinema stage */
+    .bg-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: var(--ground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 480ms ease, padding 480ms ease, opacity 420ms ease;
+    }
+
+    .stage.scrolled .bg-wrap { opacity: 0.20; }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      opacity: 0;
+      transition: opacity 640ms ease;
+      will-change: opacity, transform;
+    }
+
+    /* Pure Apple TV 4K ambient color field behind floating Top Shelf; razor-sharp in Pure Art Mode & live trailer */
+    .stage:not(.art-only):not(.trailer-live) .bg-layer {
+      transform: scale(1.18);
+      filter: blur(54px) saturate(1.55) brightness(0.76);
+    }
+
+    .stage.art-only .bg-layer,
+    .stage.trailer-live .bg-layer {
+      transform: scale(1);
+      filter: none;
+    }
+
+    .bg-layer.visible { opacity: 1; }
+
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.06); }
+    }
+
+    .stage.art-only:not(.framed) .bg-layer.visible {
+      animation: kenBurnsSlow 46s linear forwards;
+    }
+
+    #ytContainer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 760ms ease;
+    }
+
+    #ytContainer.playing { opacity: 1; }
+    .stage.art-only #ytContainer,
+    .stage.scrolled #ytContainer { opacity: 0 !important; }
+
+    #ytFrame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      transform: scale(1.26);
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    /* Museum Passe-Partout gallery frame in Pure Art Mode (OK toggles) */
+    .stage.art-only.framed .bg-wrap {
+      background: #e8e3d9;
+      padding: 56px 108px;
+    }
+
+    .stage.art-only.framed .bg-layer {
+      position: relative;
+      inset: auto;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .stage.art-only.framed .bg-layer:not(.visible) { display: none; }
+
+    /* Velvety luminous Apple TV atmospheric veil (never muddy black) */
+    .cinema-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 96% 52% at 50% 78%, rgba(255, 255, 255, 0.10) 0%, transparent 64%),
+        radial-gradient(ellipse 80% 48% at 32% 28%, rgba(190, 210, 240, 0.06) 0%, transparent 70%),
+        linear-gradient(180deg,
+          rgba(22, 26, 35, 0.22) 0%,
+          rgba(16, 20, 28, 0.28) 54%,
+          rgba(12, 15, 22, 0.48) 84%,
+          rgba(10, 12, 18, 0.72) 100%);
+      transition: opacity 520ms ease;
+    }
+
+    .stage.day-mode .cinema-scrim {
+      background:
+        radial-gradient(ellipse 92% 52% at 50% 80%, rgba(255, 255, 255, 0.09) 0%, transparent 66%),
+        linear-gradient(180deg,
+          rgba(18, 21, 28, 0.18) 0%,
+          rgba(14, 17, 24, 0.26) 54%,
+          rgba(10, 12, 18, 0.50) 84%,
+          rgba(8, 10, 15, 0.72) 100%);
+    }
+
+    .stage.trailer-live .cinema-scrim {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.34) 60%, rgba(6, 8, 12, 0.82) 100%);
+    }
+
+    .stage.scrolled .cinema-scrim {
+      background: linear-gradient(180deg, rgba(10, 12, 18, 0.84) 0%, rgba(8, 10, 15, 0.95) 100%);
+    }
+
+    .stage.art-only .cinema-scrim { opacity: 0; }
+
+    /* ── TOP-RIGHT WHISPER LIQUID GLASS CLOCK PILL (expands only when navigating up to topbar) ── */
+    .topbar {
+      position: fixed;
+      top: 32px;
+      right: var(--pad);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      transition: opacity 380ms ease, transform 380ms ease;
+    }
+
+    .stage:not(.top-active) .ctrl-btn,
+    .stage:not(.top-active) .ctrl-divider,
+    .stage:not(.top-active) .ctrl-profile-avatar {
+      display: none;
+    }
+
+    .stage:not(.top-active) .control-pill {
+      padding: 4px 12px 4px 14px;
+      gap: 2px;
+    }
+
+    .stage:not(.top-active) .ctrl-weather-pill {
+      padding: 0 6px 0 2px;
+      color: rgba(255, 255, 255, 0.68);
+      font-weight: 500;
+      font-size: 15px;
+    }
+
+    .stage:not(.top-active) .ctrl-profile-pill {
+      padding: 0 2px 0 4px;
+    }
+
+    .stage:not(.top-active) .clock {
+      padding: 0 2px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .stage.art-only .topbar,
+    .stage.scrolled .topbar {
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+    }
+
+    .ctrl-weather-pill,
+    .ctrl-profile-pill {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 240ms var(--spring), background-color 160ms ease, color 160ms ease;
+    }
+
+    .ctrl-profile-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #60a5fa 0%, #818cf8 100%);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+
+    .ctrl-sleep-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fbbf24;
+      display: none;
+    }
+    .ctrl-sleep-dot.on { display: inline-block; }
+
+    .ctrl-weather-pill.focused,
+    .ctrl-profile-pill.focused {
+      background: var(--primary);
+      color: var(--primary-ink);
+      transform: scale(1.06);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    .control-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 8px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.09) 100%);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .ctrl-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.76);
+      cursor: pointer;
+      transition: transform 260ms var(--spring), background-color 180ms ease, color 180ms ease, box-shadow 220ms ease;
+    }
+
+    .ctrl-btn svg { width: 16px; height: 16px; flex: none; }
+    .ctrl-btn.gemini-spark { color: #b7d3ff; }
+
+    .ctrl-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-btn.focused {
+      background: var(--primary);
+      color: var(--primary-ink);
+      transform: scale(1.12);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    .ctrl-btn.gemini-spark.focused {
+      background: linear-gradient(135deg, #edf4ff 0%, #cce0ff 100%);
+      color: #081226;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.15);
+      margin: 0 6px;
+    }
+
+    .clock {
+      padding: 0 11px 0 5px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: rgba(255, 255, 255, 0.92);
+      white-space: nowrap;
+    }
+
+    .top-hint-tag {
+      position: fixed;
+      top: 88px;
+      right: var(--pad);
+      z-index: 30;
+      padding: 5px 13px;
+      border-radius: var(--radius-pill);
+      background: rgba(24, 24, 28, 0.62);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 0.75px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .top-hint-tag.show { opacity: 1; transform: translateY(0); }
+
+    /* ── MAIN SCROLL CANVAS ── */
+    .scroll-canvas {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 0 var(--pad);
+      transition: transform 420ms var(--ease-out), opacity 460ms ease;
+      will-change: transform;
+    }
+
+    .stage.art-only .scroll-canvas { opacity: 0; pointer-events: none; }
+
+    .hero-screen {
+      min-height: 944px;
+      height: 944px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-top: 86px;
+      padding-bottom: 0;
+      gap: 0;
+    }
+
+    body.tv-mode .hero-screen {
+      height: 944px;
+      min-height: 944px;
+    }
+
+    /* ── PURE APPLE TV 4K TOP SHELF (HUGE FLOATING 16:9 CARDS, ZERO CLUTTER) ── */
+    .top-shelf {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 0;
+      transition: opacity 280ms ease;
+    }
+
+    .stage.scrolled .top-shelf { opacity: 0.08; }
+
+    .show-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 2px;
+      min-height: 36px;
+    }
+
+    .shelf-section-title {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.34);
+    }
+
+    .shelf-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      width: 100%;
+    }
+
+    .shelf-counter { display: none; }
+
+    .shelf-viewport {
+      width: calc(100% + var(--pad) * 2);
+      max-width: none;
+      overflow: hidden;
+      padding: 18px var(--pad) 22px;
+      margin: -8px calc(var(--pad) * -1) 0;
+    }
+
+    .shelf-cards {
+      display: flex;
+      gap: 36px;
+      transition: transform 340ms var(--ease-out);
+      will-change: transform;
+    }
+
+    .shelf-card {
+      flex: none;
+      width: 746px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0.94;
+      cursor: pointer;
+      transition: opacity 220ms ease, transform 280ms var(--spring);
+    }
+
+    .shelf-card-thumb {
+      position: relative;
+      width: 746px;
+      height: 420px;
+      border-radius: var(--radius-poster);
+      overflow: hidden;
+      background: rgba(16, 20, 28, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 24px 56px rgba(0, 0, 0, 0.44),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 280ms var(--spring), box-shadow 260ms ease, border-color 220ms ease;
+    }
+
+    .shelf-card-thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-poster);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 60%);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .shelf-card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .shelf-card-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 8px;
+      min-height: 28px;
+    }
+
+    .shelf-card-caption {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: rgba(255, 255, 255, 0.72);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.52);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 200ms ease;
+    }
+
+    .shelf-card-sub {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: rgba(255, 255, 255, 0.50);
+      white-space: nowrap;
+      flex: none;
+      transition: color 200ms ease;
+    }
+
+    .shelf-card.active { opacity: 1; }
+    .shelf-card.active .shelf-card-caption { color: rgba(255, 255, 255, 0.94); }
+    .shelf-card.active .shelf-card-sub { color: rgba(255, 255, 255, 0.68); }
+
+    .shelf-card.focused { opacity: 1; z-index: 15; }
+    .shelf-card.focused .shelf-card-thumb {
+      transform: scale(1.045) translateY(-6px);
+      border-color: rgba(255, 255, 255, 0.48);
+      box-shadow:
+        0 34px 74px rgba(0, 0, 0, 0.66),
+        0 0 38px rgba(255, 255, 255, 0.16),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.52);
+    }
+    .shelf-card.focused .shelf-card-thumb::after { opacity: 1; }
+    .shelf-card.focused .shelf-card-caption { color: #ffffff; }
+    .shelf-card.focused .shelf-card-sub { color: rgba(255, 255, 255, 0.80); }
+
+    /* ── AUTHENTIC APPLE TV 4K LIQUID GLASS DOCK (tvOS 26 Luminous Frosted Glass) ── */
+    .dock-shell {
+      position: relative;
+      width: calc(100% + 56px);
+      margin: 26px -28px 0;
+      padding: 24px 28px;
+      border-radius: 46px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+      backdrop-filter: blur(44px) saturate(195%);
+      -webkit-backdrop-filter: blur(44px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+        0 26px 68px rgba(0, 0, 0, 0.36);
+    }
+
+    .dock-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--gap);
+      align-items: center;
+    }
+
+    .tile-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .tv-tile {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 3;
+      border-radius: var(--radius-tile);
+      overflow: hidden;
+      background: #0a0b0e;
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.48),
+        0 2px 6px rgba(0, 0, 0, 0.36);
+      transition: transform 300ms var(--spring), box-shadow 260ms var(--ease-out);
+      will-change: transform;
+    }
+
+    /* Authentic tvOS 26 Liquid Glass micro-bevel & optical specular edge on EVERY tile */
+    .tv-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-tile);
+      box-shadow:
+        inset 0 1px 0.75px rgba(255, 255, 255, 0.24),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.52),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .tv-tile img.official-tile-img,
+    .tv-tile img.banner-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 300ms var(--spring);
+    }
+
+    .tile-yt-clean {
+      background: linear-gradient(180deg, #f6f7f9 0%, #eaecf0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Dedicated Studio Nova 5:3 App Tile with Sculptural Neural Color Orb */
+    .tile-gemini-app {
+      background:
+        radial-gradient(ellipse 80% 70% at 32% 50%, rgba(56, 189, 248, 0.24) 0%, transparent 62%),
+        radial-gradient(ellipse 75% 70% at 78% 72%, rgba(192, 132, 252, 0.26) 0%, transparent 64%),
+        linear-gradient(155deg, #0b1020 0%, #0d1224 52%, #140f24 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .nova-orb-tile {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      flex: none;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(165, 243, 252, 0.88) 18%, rgba(59, 130, 246, 0.90) 44%, rgba(139, 92, 246, 0.94) 70%, rgba(236, 72, 153, 0.90) 92%, rgba(244, 114, 182, 0.82) 100%);
+      box-shadow:
+        0 0 26px rgba(96, 165, 250, 0.65),
+        0 0 48px rgba(168, 85, 247, 0.42),
+        inset -6px -8px 14px rgba(15, 23, 42, 0.45),
+        inset 3px 4px 8px rgba(255, 255, 255, 0.72);
+    }
+
+    .nova-orb-tile::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse 75% 45% at 62% 68%, rgba(45, 212, 191, 0.65) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 45% at 30% 35%, rgba(244, 114, 182, 0.45) 0%, transparent 68%);
+      filter: blur(3px);
+    }
+
+    .nova-orb-tile::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 11px;
+      width: 18px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 100%);
+      transform: rotate(-22deg);
+    }
+
+    .nova-mini-orb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: block;
+      object-fit: cover;
+      box-shadow: 0 0 12px rgba(129, 140, 248, 0.55);
+    }
+
+    .tile-playstore {
+      background: linear-gradient(160deg, #222632 0%, #11131b 65%, #090b10 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tv-tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-tile);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 34%, transparent 60%);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .tile-col.focused .tv-tile,
+    .tile-col:hover .tv-tile {
+      transform: scale(1.09) translateY(-4px);
+      box-shadow:
+        0 26px 54px rgba(0, 0, 0, 0.56),
+        0 0 32px rgba(255, 255, 255, 0.22),
+        0 0 0 1px rgba(255, 255, 255, 0.42);
+      z-index: 20;
+    }
+
+    .tile-col.focused .tv-tile::after,
+    .tile-col:hover .tv-tile::after { opacity: 1; }
+
+    .tile-col.focused .tv-tile img,
+    .tile-col:hover .tv-tile img { transform: scale(1.02); }
+
+    /* Zero hanging labels under the Apple TV Liquid Glass Dock */
+    .dock-grid .focus-caption {
+      position: absolute;
+      left: 50%;
+      bottom: -44px;
+      transform: translateX(-50%);
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    /* ── APPLE TV MOVE / REORDER MODE (Hold OK on any app or Control Center -> Rearrange Apps) ── */
+    @keyframes tvTileJiggle {
+      0%, 100% { transform: scale(1.13) translateY(-10px) rotate(-1.05deg); }
+      50% { transform: scale(1.13) translateY(-10px) rotate(1.05deg); }
+    }
+
+    .stage.move-mode .tile-col:not(.moving) {
+      opacity: 0.68;
+      transition: opacity 200ms ease;
+    }
+
+    .stage.move-mode .tile-col.moving {
+      opacity: 1;
+      z-index: 35;
+    }
+
+    .stage.move-mode .tile-col.moving .tv-tile {
+      animation: tvTileJiggle 420ms ease-in-out infinite;
+      box-shadow:
+        0 34px 68px rgba(0, 0, 0, 0.70),
+        0 0 42px rgba(255, 255, 255, 0.34),
+        0 0 0 2px rgba(255, 255, 255, 0.78);
+    }
+
+    .stage.move-mode .tile-col.moving .tv-tile::after { opacity: 1; }
+
+    .move-banner {
+      position: fixed;
+      top: 32px;
+      left: 50%;
+      transform: translate(-50%, -12px);
+      z-index: 45;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 100%);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 14px 36px rgba(0, 0, 0, 0.42);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 240ms var(--ease-out);
+    }
+
+    .stage.move-mode .move-banner {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .lower-grid .focus-caption {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: rgba(255, 255, 255, 0.56);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      opacity: 0;
+      transition: opacity 220ms ease, color 200ms ease, transform 260ms var(--spring);
+    }
+
+    .stage.scrolled .lower-grid .focus-caption,
+    body:not(.tv-mode) .lower-grid .focus-caption { opacity: 1; }
+
+    .lower-grid .tile-col.focused .focus-caption {
+      color: #ffffff;
+      font-weight: 600;
+      transform: translateY(3px);
+    }
+
+    /* ── REAL ROW 2+ PEEKING CLEANLY RIGHT BELOW THE DOCK (EXACT 6-COL ALIGNMENT) ── */
+    .lower-apps-section {
+      position: relative;
+      padding: 36px 0 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ── CONTINUE WATCHING & WATCHLIST RAIL (NOVA AGENT ENABLED) ── */
+    .cw-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .cw-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .cw-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .cw-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .cw-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .cw-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #141821;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+      transition: transform 260ms var(--spring), border-color 180ms ease, box-shadow 220ms ease;
+    }
+
+    .cw-card.focused {
+      transform: scale(1.045) translateY(-5px);
+      border-color: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 26px 56px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    }
+
+    .cw-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #10131a;
+      overflow: hidden;
+    }
+
+    .cw-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cw-thumb-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.18) 50%, rgba(5,8,14,0.88) 100%);
+    }
+
+    .cw-plat-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.74);
+      border: 0.75px solid rgba(255, 255, 255, 0.22);
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .cw-agent-tag {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.28);
+      border: 0.75px solid rgba(147, 197, 253, 0.45);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #dbeafe;
+    }
+
+    .cw-meta {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cw-show-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .cw-show-sub {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.76);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cw-prog-track {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .cw-prog-fill {
+      height: 100%;
+      width: 58%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #60a5fa, #e0f2fe);
+    }
+
+    /* ── APPLE WEATHER PHOTOREALISTIC LIVING SKY WIDGET (ZERO GPU TILE OVERFLOW) ── */
+    .weather-widget {
+      position: relative;
+      width: 100%;
+      height: 356px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #141c28;
+      border: 0.75px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 24px 58px rgba(0, 0, 0, 0.58);
+      transition: transform 280ms var(--spring), box-shadow 220ms ease, border-color 180ms ease;
+    }
+
+    .weather-widget.focused {
+      transform: scale(1.015) translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        0 32px 76px rgba(0, 0, 0, 0.76),
+        0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    }
+
+    .weather-photo-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center center;
+      background-image: url('weather/sky_overcast.jpg');
+      transition: filter 450ms ease;
+      z-index: 0;
+    }
+
+    #weatherCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .weather-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(6, 12, 22, 0.20) 0%, rgba(6, 12, 22, 0.08) 45%, rgba(6, 12, 22, 0.44) 100%),
+        linear-gradient(90deg, rgba(5, 10, 20, 0.48) 0%, rgba(5, 10, 20, 0.14) 48%, rgba(5, 10, 20, 0.34) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .weather-content {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: 26px 32px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    /* ── FULL-SCREEN INTERACTIVE LIVING SKY OVERLAY (DISPLAY:NONE WHEN CLOSED = 0 GPU RAM) ── */
+    .weather-full-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: #0c1420;
+      overflow: hidden;
+    }
+
+    .weather-full-overlay.open {
+      display: block;
+    }
+
+    .weather-full-overlay.ambient-sky-mode .wf-ui {
+      display: none;
+    }
+
+    .wf-ambient-hud {
+      display: none;
+      position: absolute;
+      left: 68px;
+      bottom: 58px;
+      z-index: 5;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .weather-full-overlay.ambient-sky-mode .wf-ambient-hud {
+      display: block;
+    }
+
+    .wf-ambient-clock {
+      font-size: 74px;
+      font-weight: 200;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.94);
+      line-height: 1;
+    }
+
+    .wf-ambient-meta {
+      margin-top: 8px;
+      font-size: 20px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .wf-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .wf-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        linear-gradient(180deg, rgba(4, 9, 18, 0.40) 0%, rgba(4, 9, 18, 0.05) 42%, rgba(4, 9, 18, 0.72) 100%),
+        radial-gradient(circle at 22% 28%, rgba(4, 9, 18, 0.24), transparent 55%);
+      pointer-events: none;
+    }
+
+    .wf-ui {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      padding: 58px 74px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .wf-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 48px;
+    }
+
+    .wf-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 780px;
+    }
+
+    .wf-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.90);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .wf-temp-main {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+    }
+
+    .wf-temp-big {
+      font-size: 138px;
+      font-weight: 200;
+      line-height: 0.92;
+      letter-spacing: -0.055em;
+      color: #ffffff;
+      text-shadow: 0 10px 38px rgba(0, 0, 0, 0.45);
+    }
+
+    .wf-cond-big {
+      font-size: 36px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.50);
+    }
+
+    .wf-sub-line {
+      font-size: 20px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      margin-top: 6px;
+    }
+
+    .wf-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .wf-chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(8, 16, 30, 0.56);
+      border: 0.75px solid rgba(255, 255, 255, 0.22);
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    .wf-daily-card {
+      width: 470px;
+      border-radius: 26px;
+      background: rgba(8, 16, 30, 0.54);
+      border: 0.75px solid rgba(255, 255, 255, 0.20);
+      padding: 22px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+    }
+
+    .wf-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .wf-timeline-panel {
+      border-radius: 26px;
+      background: rgba(8, 16, 30, 0.58);
+      border: 0.75px solid rgba(255, 255, 255, 0.20);
+      padding: 18px 22px 20px;
+    }
+
+    .wf-timeline-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.74);
+    }
+
+    .wf-timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wf-hour-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 6px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      transition: transform 200ms var(--spring), background 160ms ease, border-color 160ms ease;
+    }
+
+    .wf-hour-tile.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+
+    .wf-hour-tile.focused {
+      transform: translateY(-6px) scale(1.06);
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .wf-modes-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .wf-mode-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wf-mode-pill {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(8, 16, 30, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.84);
+      transition: transform 180ms var(--spring), background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    /* ── APPLE tvOS 26 LIQUID GLASS CONTROL CENTER DRAWER ── */
+    .cc-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 98;
+      background: rgba(3, 5, 10, 0.56);
+    }
+    .cc-backdrop.open { display: flex; justify-content: flex-end; }
+
+    .cc-drawer {
+      width: 470px;
+      height: 100%;
+      padding: 46px 34px 38px;
+      background: rgba(16, 20, 30, 0.86);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: -28px 0 80px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .cc-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .cc-title { font-size: 26px; font-weight: 600; letter-spacing: -0.025em; color: #ffffff; }
+    .cc-clock { font-size: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.68); }
+
+    .cc-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cc-sec-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .cc-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cc-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .cc-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .cc-btn {
+      padding: 14px 12px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 180ms var(--spring), background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .cc-btn-sub { font-size: 11.5px; font-weight: 500; color: rgba(255, 255, 255, 0.56); }
+    .cc-btn.active {
+      background: rgba(96, 165, 250, 0.24);
+      border-color: rgba(147, 197, 253, 0.55);
+      color: #ffffff;
+    }
+    .cc-btn.focused {
+      transform: scale(1.05);
+      background: #ffffff;
+      color: #0b0e16;
+      border-color: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .cc-btn.focused .cc-btn-sub { color: rgba(11, 14, 22, 0.65); }
+
+    /* ── SUBTLE LIVING-ROOM TOAST (SLEEP WARNING / NOVA AGENT STATUS) ── */
+    .bravia-toast {
+      position: fixed;
+      left: 50%;
+      top: 42px;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 120;
+      padding: 13px 24px;
+      border-radius: 999px;
+      background: rgba(14, 20, 34, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 500;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease, transform 240ms var(--spring);
+    }
+    .bravia-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .wf-mode-pill.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .wf-mode-pill.focused {
+      transform: scale(1.07) translateY(-2px);
+      background: #ffffff;
+      color: #0b1220;
+      border-color: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .wf-hint {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .weather-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 6px;
+    }
+
+    .weather-loc-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.86);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.40);
+    }
+
+    .weather-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+    }
+
+    .weather-temp-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-top: -6px;
+    }
+
+    .weather-temp-big {
+      font-size: 92px;
+      font-weight: 200;
+      line-height: 0.96;
+      letter-spacing: -0.05em;
+      color: #ffffff;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.38);
+    }
+
+    .weather-cond-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 14px;
+    }
+
+    .weather-cond-label {
+      font-size: 22px;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .weather-hl-line {
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.84);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+    }
+
+    .weather-metrics-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .weather-metric-chip {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(10, 18, 32, 0.56);
+      border: 0.5px solid rgba(255, 255, 255, 0.20);
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .weather-glass-panel {
+      border-radius: 20px;
+      background: rgba(10, 18, 34, 0.52);
+      border: 0.75px solid rgba(255, 255, 255, 0.18);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .weather-panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.68);
+      padding-bottom: 10px;
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .weather-hourly-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      padding-top: 12px;
+    }
+
+    .weather-hour-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+      padding: 8px 2px;
+    }
+
+    .weather-hour-lbl { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
+    .weather-hour-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .weather-hour-pop { font-size: 11px; font-weight: 600; color: #7dd3fc; min-height: 14px; }
+    .weather-hour-temp { font-size: 19px; font-weight: 500; color: #ffffff; }
+
+    .weather-daily-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      padding-top: 8px;
+      gap: 6px;
+    }
+
+    .weather-day-row {
+      display: grid;
+      grid-template-columns: 58px 28px 34px 1fr 34px;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .weather-day-name { font-weight: 600; color: #ffffff; }
+    .weather-day-low { text-align: right; color: rgba(255, 255, 255, 0.64); font-weight: 500; }
+    .weather-day-high { text-align: left; color: #ffffff; font-weight: 600; }
+
+    .weather-bar-track {
+      position: relative;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .weather-bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 45%, #fbbf24 100%);
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 28px var(--gap);
+    }
+
+    .lower-meta-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 18px 4px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      transition: opacity 260ms ease;
+    }
+
+    .stage.scrolled .lower-meta-bar,
+    body:not(.tv-mode) .lower-meta-bar { opacity: 1; }
+
+    .lower-heading { font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.88); }
+    .lower-count { font-size: 13px; color: var(--faint); }
+
+    .fallback-icon-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.90);
+      background: linear-gradient(160deg, #222530 0%, #11131a 100%);
+    }
+
+    .gallery-credits {
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--faint);
+      opacity: 0;
+      transition: opacity 260ms ease;
+    }
+
+    .stage.scrolled .gallery-credits,
+    body:not(.tv-mode) .gallery-credits { opacity: 1; }
+
+    /* ── MUSEUM PURE ART PLAQUE & MATCHED CLOCK ── */
+    .pure-plaque {
+      position: fixed;
+      left: var(--pad);
+      bottom: 48px;
+      z-index: 30;
+      padding: 15px 22px;
+      border-radius: 20px;
+      background: rgba(20, 20, 24, 0.52);
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
+      border: 0.75px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 550ms ease;
+    }
+
+    .pure-plaque.show { opacity: 1; }
+    .pure-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; }
+    .pure-style { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    .pure-clock {
+      position: fixed;
+      right: var(--pad);
+      bottom: 52px;
+      z-index: 30;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(20, 20, 24, 0.44);
+      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-backdrop-filter: blur(26px) saturate(175%);
+      border: 0.75px solid rgba(255, 255, 255, 0.16);
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: rgba(255, 255, 255, 0.94);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 600ms ease;
+    }
+
+    .stage.art-only:not(.framed) .pure-clock { opacity: 1; }
+
+    /* ── LIQUID GLASS OVERLAYS (GEMINI APP HUB / HDMI / ARTWORKS) ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 5, 10, 0.76);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+    }
+
+    .overlay.open { display: flex; }
+
+    .sheet {
+      width: min(1560px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: rgba(20, 22, 30, 0.88);
+      backdrop-filter: blur(36px) saturate(185%);
+      -webkit-backdrop-filter: blur(36px) saturate(185%);
+      border: 0.75px solid rgba(255, 255, 255, 0.16);
+      border-radius: 32px;
+      box-shadow: 0 32px 84px rgba(0, 0, 0, 0.70);
+      padding: 34px 36px;
+    }
+
+    .sheet.gemini-app-mode {
+      background:
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(79, 142, 255, 0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 40% at 88% 100%, rgba(155, 92, 255, 0.14) 0%, transparent 65%),
+        rgba(14, 16, 24, 0.94);
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    .sheet-title { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; color: #ffffff; }
+    .sheet-sub { font-size: 14px; color: var(--faint); }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .sheet-grid.art-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .sheet-item {
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 260ms var(--spring), background-color 160ms ease;
+    }
+
+    .sheet-item.focused {
+      background: var(--primary);
+      color: var(--primary-ink);
+      transform: scale(1.04);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .sheet-item-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .sheet-item.focused .sheet-item-sub { color: #3a3d45; }
+
+    .sheet-art-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: transform 280ms var(--spring), box-shadow 220ms ease;
+    }
+
+    .sheet-art-card.focused {
+      transform: scale(1.06) translateY(-4px);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .sheet-art-thumb { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0c10; }
+    .sheet-art-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sheet-art-meta { padding: 11px 13px; }
+    .sheet-art-title { font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-art-credit { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── FLOATING LIVING-ROOM VOICE ASSISTANT (SIRI / GEMINI LIVE STYLE — ZERO BOXES!) ── */
+    .overlay.gemini-voice-mode {
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      background: linear-gradient(180deg,
+        rgba(4, 6, 12, 0.04) 0%,
+        rgba(4, 6, 12, 0.34) 36%,
+        rgba(5, 7, 14, 0.84) 70%,
+        rgba(4, 6, 12, 0.96) 100%);
+      backdrop-filter: blur(8px) saturate(140%);
+      -webkit-backdrop-filter: blur(8px) saturate(140%);
+    }
+
+    .overlay.gemini-voice-mode::after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 150px;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 90% at 50% 108%, rgba(96, 165, 250, 0.34) 0%, rgba(139, 92, 246, 0.20) 38%, rgba(236, 72, 153, 0.08) 65%, transparent 82%);
+      z-index: 0;
+      animation: voiceHorizonPulse 5s ease-in-out infinite;
+    }
+
+    @keyframes voiceHorizonPulse {
+      0%, 100% { opacity: 0.72; transform: scaleX(1); }
+      50% { opacity: 1; transform: scaleX(1.06); }
+    }
+
+    .sheet.gemini-app-mode {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-height: none;
+      overflow: visible;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 0 72px 44px;
+    }
+
+    .sheet.gemini-app-mode .sheet-head {
+      display: none;
+    }
+
+    .voice-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 26px;
+      width: 100%;
+    }
+
+    /* Floating horizontal poster rail — NO gray card boxes, pure Apple TV cinema art */
+    .voice-rail-wrap {
+      width: 100%;
+      overflow: hidden;
+      padding: 22px 14px 10px;
+      margin: -22px -14px -10px;
+    }
+
+    .voice-rail {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      transition: transform 320ms var(--ease-out);
+      will-change: transform;
+    }
+
+    .voice-rail.scroll-left {
+      justify-content: flex-start;
+    }
+
+    .voice-poster {
+      flex: none;
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      opacity: 0.78;
+      transition: transform 280ms var(--spring), opacity 200ms ease;
+    }
+
+    .voice-poster.focused {
+      opacity: 1;
+      transform: scale(1.08) translateY(-6px);
+      z-index: 10;
+    }
+
+    .voice-poster-img {
+      position: relative;
+      width: 280px;
+      height: 158px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0c0e14;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62);
+      transition: box-shadow 260ms ease;
+    }
+
+    .voice-poster.focused .voice-poster-img {
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.80),
+        0 0 0 2px rgba(255, 255, 255, 0.85),
+        0 0 36px rgba(129, 140, 248, 0.32);
+    }
+
+    .voice-poster-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .voice-poster-pill {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 10, 16, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .voice-poster-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.90);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      padding: 0 2px;
+    }
+
+    .voice-poster.focused .voice-poster-title { color: #ffffff; }
+
+    .voice-poster-meta {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.62);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+      padding: 0 2px;
+      margin-top: -4px;
+    }
+
+    /* Living Gemini Voice Core: Orb + Sound Waves + Spoken Line */
+    .voice-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      max-width: 1120px;
+    }
+
+    .voice-caption {
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+      min-height: 32px;
+    }
+
+    .voice-subcaption {
+      font-size: 14px;
+      font-weight: 400;
+      color: rgba(203, 213, 255, 0.78);
+      margin-top: -6px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.80);
+    }
+
+    .voice-orb-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 8px 26px;
+      border-radius: 999px;
+      background: rgba(18, 22, 34, 0.56);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 0.75px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.60);
+    }
+
+    .voice-orb {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #05060a;
+      box-shadow:
+        0 0 32px rgba(99, 102, 241, 0.50),
+        0 0 64px rgba(168, 85, 247, 0.30);
+      animation: orbBreathe 3.8s ease-in-out infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .voice-orb img {
+      width: 112%;
+      height: 112%;
+      object-fit: cover;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .voice-orb::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(96, 165, 250, 0.65), rgba(167, 139, 250, 0.65), rgba(244, 114, 182, 0.55), rgba(56, 189, 248, 0.65), rgba(96, 165, 250, 0.65));
+      filter: blur(10px);
+      opacity: 0.65;
+      z-index: -1;
+      animation: orbSpin 7s linear infinite;
+    }
+
+    .voice-orb.listening {
+      transform: scale(1.14);
+      animation: orbListen 1.2s ease-in-out infinite;
+      box-shadow:
+        0 0 42px rgba(56, 189, 248, 0.85),
+        0 0 84px rgba(139, 92, 246, 0.58),
+        inset 0 2px 10px rgba(255, 255, 255, 0.85);
+    }
+
+    .voice-orb.speaking {
+      animation: orbSpeak 0.9s ease-in-out infinite;
+      box-shadow:
+        0 0 38px rgba(129, 140, 248, 0.82),
+        0 0 74px rgba(236, 72, 153, 0.45),
+        inset 0 2px 10px rgba(255, 255, 255, 0.80);
+    }
+
+    .voice-orb.thinking {
+      animation: orbSpin 2s linear infinite;
+    }
+
+    @keyframes orbBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes orbListen {
+      0%, 100% { transform: scale(1.08); }
+      50% { transform: scale(1.20); }
+    }
+    @keyframes orbSpeak {
+      0%, 100% { transform: scale(1.03); }
+      50% { transform: scale(1.14); }
+    }
+    @keyframes orbSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .voice-waves {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+    }
+
+    .voice-wave-bar {
+      width: 3.5px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #93c5fd 0%, #c4b5fd 100%);
+      opacity: 0.55;
+      transition: height 180ms ease, opacity 180ms ease;
+    }
+
+    .voice-waves.active .voice-wave-bar {
+      opacity: 1;
+      animation: waveDance 0.85s ease-in-out infinite;
+    }
+    .voice-waves.active .voice-wave-bar:nth-child(1) { animation-delay: 0.00s; }
+    .voice-waves.active .voice-wave-bar:nth-child(2) { animation-delay: 0.14s; }
+    .voice-waves.active .voice-wave-bar:nth-child(3) { animation-delay: 0.28s; }
+    .voice-waves.active .voice-wave-bar:nth-child(4) { animation-delay: 0.12s; }
+    .voice-waves.active .voice-wave-bar:nth-child(5) { animation-delay: 0.24s; }
+
+    @keyframes waveDance {
+      0%, 100% { height: 7px; }
+      50% { height: 28px; }
+    }
+
+    /* Whisper-minimal floating voice action pills */
+    .voice-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .voice-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 0.75px solid rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.90);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 240ms var(--spring), background-color 160ms ease, box-shadow 200ms ease;
+    }
+
+    .voice-pill-btn.focused {
+      background: #ffffff;
+      color: #0b0d14;
+      font-weight: 600;
+      transform: scale(1.07);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .voice-pill-btn.listening {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 26px rgba(96, 165, 250, 0.55);
+    }
+
+    .gemini-prompt-chip.focused {
+      background: var(--primary);
+      color: var(--primary-ink);
+      transform: scale(1.03);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.44);
+    }
+
+    @media (max-width: 1280px) {
+      :root { --pad: 28px; --gap: 16px; }
+      .top-shelf { flex-direction: column; align-items: flex-start; gap: 22px; }
+      .dock-grid, .lower-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    body.tv-mode .shelf-card-caption, .cw-show-title, .voice-pill-btn, .sheet-item-sub, .cw-sub, .ctrl-hint, .cc-btn-sub {font-size:20px}
+    .cw-show-sub,.cw-plat-badge {font-size:16px}
+    .shelf-card-caption,.cw-show-title,.voice-poster-title,.sheet-item { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .sheet-grid.recent-grid {max-height:580px;overflow:auto;padding:15px}
+    .cw-thumb-grad {background:linear-gradient(transparent 18%,rgba(5,8,16,.94) 95%)}
+    .sheet-item {font-size:23px}
+    .sheet-item-sub {font-size:18px;white-space:normal}
+    .voice-subcaption {font-size:21px}
+    body.tv-mode .lower-grid .focus-caption, .lower-heading, .pure-style, .sheet-art-title, .sheet-sub, .cc-sec-label {font-size:18px;color:rgba(255,255,255,.86)}
+    .sheet-art-credit,.lower-count,.gallery-credits {font-size:16px;color:rgba(255,255,255,.72)}
+    .sheet-grid .sheet-item {min-width:0}
+    .cw-card .cw-thumb img {object-fit:cover}
+    /* tvOS 26 Liquid Glass performance tuning on Sony MediaTek WebView (preserve real frosted glass on static Dock + clock pill, no clunky white outlines!) */
+    body.tv-mode .overlay, body.tv-mode .sheet, body.tv-mode .overlay.gemini-voice-mode {
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+    body.tv-mode .stage:not(.art-only) .bg-layer {transition:opacity 240ms ease-out;will-change:opacity}
+    body.tv-mode .tv-tile, body.tv-mode .shelf-card-thumb, body.tv-mode .cw-card {transition:transform 180ms var(--spring), box-shadow 180ms ease-out}
+    body.tv-mode .shelf-card {transition:opacity 160ms ease-out, transform 180ms var(--spring)}
+    body.tv-mode .tv-tile img.official-tile-img, body.tv-mode .tv-tile img.banner-img {object-fit:cover;transition:none}
+    body.tv-mode .lower-grid .tv-tile {will-change:auto}
+    body.tv-mode .overlay.open {background:rgba(6,9,16,.90)}
+    body.tv-mode .sheet:not(.gemini-app-mode) {background:rgba(20,24,33,.97)}
+    .sheet-item.focused, .voice-pill-btn.focused, .cc-btn.focused {
+      box-shadow: 0 14px 32px rgba(0,0,0,0.48), 0 0 0 1.5px rgba(255,255,255,0.65);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <div class="bg-wrap">
+      <img id="bgA" class="bg-layer visible" alt="Current backdrop" />
+      <img id="bgB" class="bg-layer" alt="" aria-hidden="true" />
+      <div id="ytContainer"></div>
+    </div>
+    <div class="cinema-scrim" aria-hidden="true"></div>
+
+    <!-- Top-Right ONLY whisper-clean Control Center capsule (hides smoothly on scroll!) -->
+    <header class="topbar">
+      <nav class="control-pill" aria-label="TV Controls">
+        <button type="button" id="top-0" class="ctrl-btn gemini-spark" aria-label="Nova · Voice & Picks">
+          <img class="nova-mini-orb" src="tv_tiles/nova_orb.png" alt="" aria-hidden="true" />
+        </button>
+        <button type="button" id="top-1" class="ctrl-btn active" aria-label="Play trailer in YouTube">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <button type="button" id="top-2" class="ctrl-btn" aria-label="Ambient Mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 9"/></svg>
+        </button>
+        <button type="button" id="top-3" class="ctrl-btn" aria-label="Art Gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button type="button" id="top-4" class="ctrl-btn" aria-label="HDMI Inputs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 19v2"/></svg>
+        </button>
+        <span class="ctrl-divider" aria-hidden="true"></span>
+        <button type="button" id="top-5" class="ctrl-weather-pill num" aria-label="Chicago Live Sky">
+          <span id="topWeatherTemp">--°</span>
+        </button>
+        <button type="button" id="top-6" class="ctrl-profile-pill num" aria-label="Control Center & Profiles">
+          <span id="topProfileAvatar" class="ctrl-profile-avatar">C</span>
+          <span id="topSleepDot" class="ctrl-sleep-dot" aria-hidden="true"></span>
+          <span id="clock" class="num">10:20 AM</span>
+        </button>
+      </nav>
+    </header>
+    <div id="topHintTag" class="top-hint-tag">Nova</div>
+    <div id="moveBanner" class="move-banner" role="status" aria-live="polite">Move App · Arrows to move · OK to place · Back when done</div>
+
+    <main id="scrollCanvas" class="scroll-canvas">
+      <section class="hero-screen" aria-label="Home">
+        <div class="top-shelf">
+          <div id="showMeta" class="show-meta"></div>
+          <div class="shelf-col">
+            <div id="shelfCounter" class="shelf-counter num"></div>
+            <div class="shelf-viewport">
+              <div id="shelfCards" class="shelf-cards"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact, borderless Apple TV 4K Liquid Glass Dock -->
+        <div class="dock-shell" aria-label="Featured Apps">
+          <div id="dockGrid" class="dock-grid"></div>
+        </div>
+      </section>
+
+      <!-- Real Row 2+ peeking cleanly right below the fold -->
+      <section class="lower-apps-section" aria-label="More Apps, Continue Watching and Live Weather">
+        <div id="lowerGrid" class="lower-grid"></div>
+
+        <section id="continueSection" class="cw-section" aria-label="Recent activity">
+          <div class="cw-head">
+            <h2 id="cwHeading" class="cw-title">Recent activity</h2>
+            <span class="cw-sub">On this TV · Playback resumes in the app</span>
+          </div>
+          <div id="cwGrid" class="cw-grid"></div>
+        </section>
+
+        <!-- Apple Weather Photorealistic Living Sky Widget (Chicago, single lightweight canvas) -->
+        <section id="weatherCard" class="weather-widget" aria-label="Chicago Live Weather">
+          <div id="weatherPhotoBg" class="weather-photo-bg" aria-hidden="true"></div>
+          <canvas id="weatherCanvas" width="888" height="178"></canvas>
+          <div class="weather-scrim" aria-hidden="true"></div>
+          <div class="weather-content">
+            <div class="weather-hero">
+              <div class="weather-loc-row">
+                <span class="weather-live-dot"></span>
+                <span id="weatherLocLabel">Chicago · Live Sky</span>
+              </div>
+              <div class="weather-temp-row">
+                <div id="weatherTempBig" class="weather-temp-big num">--°</div>
+                <div class="weather-cond-stack">
+                  <div id="weatherCondLabel" class="weather-cond-label">Loading live weather…</div>
+                  <div id="weatherHlLine" class="weather-hl-line num">H: --° · L: --° · Feels like --°</div>
+                </div>
+              </div>
+              <div id="weatherMetrics" class="weather-metrics-bar num">
+                <span class="weather-metric-chip">Wind -- mph</span>
+                <span class="weather-metric-chip">Humidity --%</span>
+                <span class="weather-metric-chip">OK · Interactive Sky</span>
+              </div>
+            </div>
+
+            <div class="weather-glass-panel">
+              <div class="weather-panel-title">Hourly Forecast</div>
+              <div id="weatherHourly" class="weather-hourly-grid num"></div>
+            </div>
+
+            <div class="weather-glass-panel">
+              <div class="weather-panel-title">5-Day Forecast</div>
+              <div id="weatherDaily" class="weather-daily-list num"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="lower-meta-bar">
+          <h2 class="lower-heading">More Apps, Live Weather &amp; 4K Gallery</h2>
+          <span id="lowerCount" class="lower-count num">12 gallery artworks</span>
+        </div>
+        <footer class="gallery-credits">
+          Urban art collection · Bogotá, Medellín, Bucaramanga, Lyon, Chicago and London · Artist details in the gallery
+        </footer>
+      </section>
+    </main>
+
+    <div id="purePlaque" class="pure-plaque">
+      <div id="pureTitle" class="pure-title"></div>
+      <div id="pureStyle" class="pure-style"></div>
+    </div>
+    <div id="pureClock" class="pure-clock num">8:45 AM</div>
+  </div>
+
+  <!-- Full-Screen Interactive Living Sky Weather & Ambient Sky Window (display:none when closed) -->
+  <div id="weatherFullOverlay" class="weather-full-overlay" role="dialog" aria-modal="true" aria-label="Chicago Interactive Live Sky">
+    <div id="wfPhotoBg" class="weather-photo-bg" aria-hidden="true"></div>
+    <canvas id="wfCanvas" class="wf-canvas" width="1" height="1"></canvas>
+    <div class="wf-scrim" aria-hidden="true"></div>
+    <div class="wf-ambient-hud num">
+      <div id="wfAmbientClock" class="wf-ambient-clock">10:20 AM</div>
+      <div id="wfAmbientMeta" class="wf-ambient-meta">Chicago · 37° · Overcast</div>
+    </div>
+    <div class="wf-ui">
+      <div class="wf-top">
+        <div class="wf-hero">
+          <div class="wf-badge-row">
+            <span class="weather-live-dot"></span>
+            <span id="wfBadgeLabel">Chicago · Live Sky Right Now</span>
+          </div>
+          <div class="wf-temp-main">
+            <div id="wfTempBig" class="wf-temp-big num">--°</div>
+            <div>
+              <div id="wfCondBig" class="wf-cond-big">Overcast</div>
+              <div id="wfSubLine" class="wf-sub-line num">H: --° · L: --° · Feels like --°</div>
+            </div>
+          </div>
+          <div id="wfChips" class="wf-chips num"></div>
+        </div>
+        <div class="wf-daily-card">
+          <div class="weather-panel-title">5-Day Outlook · Chicago</div>
+          <div id="wfDaily" class="weather-daily-list num" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="wf-bottom">
+        <div class="wf-timeline-panel">
+          <div class="wf-timeline-head">
+            <span>Interactive 12-Hour Sky Scrubber · Move Left / Right</span>
+            <span id="wfScrubHint">Showing Live Sky</span>
+          </div>
+          <div id="wfHourlyGrid" class="wf-timeline-grid num"></div>
+        </div>
+        <div class="wf-modes-bar">
+          <div id="wfModePills" class="wf-mode-pills"></div>
+          <div class="wf-hint">← / → Scrub Sky · ↓ Switch Sky Modes · Back to Home</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple tvOS 26 Liquid Glass Control Center Drawer -->
+  <div id="controlCenter" class="cc-backdrop" role="dialog" aria-modal="true" aria-label="Control Center">
+    <aside class="cc-drawer">
+      <div class="cc-head">
+        <h2 class="cc-title">Control Center</h2>
+        <span id="ccClock" class="cc-clock num">10:20 AM</span>
+      </div>
+      <div id="ccBody"></div>
+    </aside>
+  </div>
+
+  <div id="braviaToast" class="bravia-toast" role="status" aria-live="polite"></div>
+
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div id="overlaySheet" class="sheet">
+      <div class="sheet-head">
+        <h2 id="overlayTitle" class="sheet-title">Panel</h2>
+        <span id="overlaySub" class="sheet-sub">Press Back to close</span>
+      </div>
+      <div id="overlayBody"></div>
+    </div>
+  </div>
+
+  <script src="local-picks.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>
