@@ -31,19 +31,7 @@ public final class WatchHistoryListenerService extends NotificationListenerServi
     private static final Pattern YT_ID_EXACT = Pattern.compile("^[A-Za-z0-9_-]{11}$");
     private static final Pattern YT_ID_IN_URL = Pattern.compile("(?:i\\.ytimg\\.com/vi/|youtu\\.be/|[?&]v=)([A-Za-z0-9_-]{11})");
     private static final Pattern YT_ID_IN_HTML = Pattern.compile("\"videoId\":\"([A-Za-z0-9_-]{11})\"");
-    private static final Map<String,String> APPS = new HashMap<>();
-    static {
-        APPS.put("com.netflix.ninja","netflix");
-        APPS.put("com.apple.atve.sony.appletv","appletv");
-        APPS.put("com.wbd.stream","hbomax");
-        APPS.put("com.hbo.hbonow","hbomax");
-        APPS.put("com.disney.disneyplus","disneyplus");
-        APPS.put("com.hulu.livingroomplus","hulu");
-        APPS.put("com.amazon.amazonvideo.livingroom","primevideo");
-        APPS.put("com.google.android.youtube.tv","youtube");
-        APPS.put("com.spotify.tv.android","spotify");
-        APPS.put("com.google.android.youtube.tvmusic","ytmusic");
-    }
+    private static final Map<String,String> APPS = StreamingRegistry.allWatchHistoryPackages();
     private static SharedPreferences db(Context c){return c.getSharedPreferences(STORE,MODE_PRIVATE);}
     static boolean valid(String id){return "profile1".equals(id)||"profile2".equals(id)||"together".equals(id);}
     static synchronized void select(Context c, String id){

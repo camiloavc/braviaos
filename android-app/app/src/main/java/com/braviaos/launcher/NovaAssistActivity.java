@@ -417,12 +417,14 @@ public class NovaAssistActivity extends Activity {
 
             // Speak using warm human Aoede neural voice, then handle action or gentle auto-dismiss!
             speakNeuralThen(answer, lang, () -> {
-                if ("open_app".equals(action) && APP_MAP.containsKey(target)) {
-                    launchApp(APP_MAP.get(target)[0]);
+                String[] targetInfo = StreamingRegistry.resolveLaunchTarget(this, target);
+                if (targetInfo == null && APP_MAP.containsKey(target)) targetInfo = APP_MAP.get(target);
+                if ("open_app".equals(action) && targetInfo != null) {
+                    launchApp(targetInfo[0]);
                     finish();
-                } else if ("agent_play".equals(action) && APP_MAP.containsKey(target)) {
-                    String[] m = APP_MAP.get(target);
-                    runOnUiThread(()->Mini.prompt(this,m[0]));
+                } else if ("agent_play".equals(action) && targetInfo != null) {
+                    final String assistPkg = targetInfo[0];
+                    runOnUiThread(()->Mini.prompt(this,assistPkg));
                 } else if ("open_hdmi1".equals(action)) {
                     openAppleTvHdmi1();
                     finish();
@@ -587,8 +589,10 @@ public class NovaAssistActivity extends Activity {
                 if (kc == KeyEvent.KEYCODE_DPAD_CENTER || kc == KeyEvent.KEYCODE_ENTER) {
                     JSONObject picked = currentCards.get(Math.max(0, focusedCardIdx));
                     String aid = picked.optString("appId", "").toLowerCase();
-                    if (APP_MAP.containsKey(aid)) {
-                        launchApp(APP_MAP.get(aid)[0]);
+                    String[] cardTarget = StreamingRegistry.resolveLaunchTarget(this, aid);
+                    if (cardTarget == null && APP_MAP.containsKey(aid)) cardTarget = APP_MAP.get(aid);
+                    if (cardTarget != null) {
+                        launchApp(cardTarget[0]);
                     }
                     finish();
                     return true;

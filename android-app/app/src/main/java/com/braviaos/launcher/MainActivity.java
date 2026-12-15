@@ -665,6 +665,9 @@ public class MainActivity extends Activity {
                             );
                         }
                     });
+                    if (GeminiClient.isHomeTrendingStale(MainActivity.this)) {
+                        syncHomeTrendingAsync();
+                    }
                 } catch (Throwable ignored) {
                 }
             }).start();

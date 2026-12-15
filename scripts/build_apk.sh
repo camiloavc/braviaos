@@ -20,7 +20,10 @@ mkdir -p "$BUILD/res_compiled" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex"
 echo "1/6 Compiling resources..."
 "$BT/aapt2" compile --dir "$APP/res" -o "$BUILD/res_compiled/resources.zip"
 
-echo "2/6 Linking manifest, resources, and sRGB art assets..."
+VER_CODE=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$APP/AndroidManifest.xml" | head -n1)
+VER_NAME=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$APP/AndroidManifest.xml" | head -n1)
+
+echo "2/6 Linking manifest, resources, and sRGB art assets (v${VER_NAME} / ${VER_CODE})..."
 "$BT/aapt2" link \
   -I "$ANDROID_JAR" \
   --manifest "$APP/AndroidManifest.xml" \
@@ -28,8 +31,8 @@ echo "2/6 Linking manifest, resources, and sRGB art assets..."
   --java "$BUILD/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 31 \
-  --version-code 41 \
-  --version-name "31.1" \
+  --version-code "${VER_CODE:-46}" \
+  --version-name "${VER_NAME:-31.6}" \
   -o "$BUILD/unaligned.apk" \
   "$BUILD/res_compiled/resources.zip"
 

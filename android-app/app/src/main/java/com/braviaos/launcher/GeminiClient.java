@@ -48,10 +48,17 @@ public final class GeminiClient {
         return new SimpleDateFormat("MMMM d, yyyy", Locale.US).format(new Date());
     }
 
-    private static String buildSystemInstruction() {
+    private static String buildSystemInstruction(Context ctx) {
         int curYear = Calendar.getInstance().get(Calendar.YEAR);
         int prevYear = curYear - 1;
         int minFreshYear = curYear - 4;
+        java.util.List<StreamingRegistry.Provider> active = StreamingRegistry.getActivePreviewProviders(ctx);
+        StringBuilder activeIds = new StringBuilder();
+        for (int i = 0; i < active.size(); i++) {
+            if (i > 0) activeIds.append(", ");
+            activeIds.append(active.get(i).id);
+        }
+        String idsList = activeIds.length() > 0 ? activeIds.toString() : "netflix, appletv, hbomax, hulu, disneyplus, primevideo";
         return "You are Nova, a TV assistant for a US household (Chicago). Today is " + todayFormatted() + ". "
             + "Reply briefly in the user's language. Never assume access to viewing history, profiles or the screen. "
             + "Use action none unless specifically requested. Commands are open_app, open_hdmi1, art_mode. "
@@ -59,12 +66,12 @@ public final class GeminiClient {
             + "For Discover by genre or whenever the user asks for show/movie recommendations or what is trending, "
             + "use Google Search ONCE to find what is TRENDING RIGHT NOW in the US (" + prevYear + "-" + curYear
             + " breakout releases, current Top 10 streaming hits, or brand-new " + prevYear + "-" + curYear + " seasons airing now), "
-            + "and return action recommend with six (or the exact requested number of) real, currently trending US streaming titles spread across netflix, appletv, hbomax, hulu, disneyplus, primevideo. "
-            + "Match each show strictly to its US streaming platform (Hulu for Hulu/FX originals, Apple TV+ for Apple, HBO Max for HBO/Max, Disney+ for Disney/Marvel/Star Wars, Netflix, Prime Video). "
+            + "and return action recommend with six (or the exact requested number of) real, currently trending US streaming titles spread across " + idsList + ". "
+            + "Match each show strictly to its US streaming platform (Hulu for Hulu/FX originals, Apple TV+ for Apple, HBO Max for HBO/Max, Disney+ for Disney/Marvel/Star Wars, Peacock for Peacock/NBC originals, Paramount+ for Paramount+/CBS/Showtime, etc.). "
             + "Put ONLY the clean base series title in title (never append Season 2 or a year to title; mention the new season or current buzz in note). "
             + "NEVER default to old completed classics from before " + minFreshYear + " unless the user explicitly asks for classics. "
             + "For simple app/TV commands (open app, HDMI 1, art mode), do not search and return cards as []. "
-            + "Use targets and appId from netflix, appletv, hbomax, hulu, disneyplus, primevideo, youtube, spotify, ytmusic, playstore. "
+            + "Use targets and appId from " + idsList + ", youtube, spotify, ytmusic, playstore. "
             + "Return JSON per schema. Use en or es for lang.";
     }
 
@@ -199,7 +206,7 @@ public final class GeminiClient {
     private static JSONObject callModel(Context ctx,String model,String prompt,boolean useSearch) throws Exception {
         JSONObject req = new JSONObject();
         req.put("model", model);
-        req.put("system_instruction", buildSystemInstruction());
+        req.put("system_instruction", buildSystemInstruction(ctx));
         req.put("input", prompt);
         req.put("store", false);
         if (useSearch) {
@@ -381,7 +388,7 @@ public final class GeminiClient {
         return null;
     }
 
-    private static final String TRENDING_PREFS = "bravia_trending_v30_2";
+    private static final String TRENDING_PREFS = "bravia_trending_v31_6";
     private static final long TRENDING_TTL_MS = 6L * 3600_000L;
 
     public static String getCachedHomeTrendingFeed(Context ctx) {
@@ -405,40 +412,57 @@ public final class GeminiClient {
             SharedPreferences sp = ctx.getSharedPreferences(TRENDING_PREFS, Context.MODE_PRIVATE);
             long ts = sp.getLong("feed_ts", 0L);
             if (ts <= 0L || (System.currentTimeMillis() - ts) >= TRENDING_TTL_MS) return true;
+            String savedSig = sp.getString("providers_sig", "");
+            String currentSig = StreamingRegistry.getActivePreviewSignature(ctx);
+            if (!currentSig.equals(savedSig)) return true;
             return getCachedHomeTrendingFeed(ctx) == null;
         } catch (Throwable ignored) {
             return true;
         }
     }
 
-    /** Public US trending streaming feed (no user/viewing history). Runs in background and caches 6 hours. */
+    /** Public US trending streaming feed (no user/viewing history). Auto-discovers installed Top-35 streaming apps. */
     public static String refreshHomeTrendingFeed(Context ctx) {
         if (ctx == null) return null;
         int curYear = Calendar.getInstance().get(Calendar.YEAR);
         int prevYear = curYear - 1;
-        String prompt = "Discover 12 currently trending US streaming TV series right now (" + todayFormatted()
+        java.util.List<StreamingRegistry.Provider> active = StreamingRegistry.getActivePreviewProviders(ctx);
+        String currentSig = StreamingRegistry.getActivePreviewSignature(ctx);
+        int total = Math.max(12, active.size() * 2);
+        StringBuilder perPlat = new StringBuilder();
+        JSONArray activeJson = new JSONArray();
+        for (int i = 0; i < active.size(); i++) {
+            StreamingRegistry.Provider p = active.get(i);
+            activeJson.put(p.id);
+            if (i > 0) perPlat.append(i == active.size() - 1 ? ", and " : ", ");
+            perPlat.append("2 on ").append(p.id);
+        }
+        String prompt = "Discover " + total + " currently trending US streaming TV series right now (" + todayFormatted()
             + ", " + prevYear + "-" + curYear + " breakout releases or brand-new seasons): "
-            + "include 2 on netflix, 2 on appletv, 2 on hbomax, 2 on hulu, 2 on disneyplus, and 2 on primevideo. "
-            + "Order cards with the 6 hottest cross-platform hits first (1 per platform), followed by the second pick per platform. "
-            + "Return action recommend with all 12 titles in cards.";
+            + "include " + perPlat + ". "
+            + "Order cards with the hottest cross-platform hits first (1 per platform), followed by the second pick per platform. "
+            + "Return action recommend with all " + total + " titles in cards.";
+        long enrichTimeout = Math.min(36000L, Math.max(18000L, active.size() * 3800L));
         for (String model : MODELS) {
             try {
                 JSONObject res = callModel(ctx, model, prompt, true);
                 if (res == null) continue;
                 JSONArray cards = res.optJSONArray("cards");
                 if (cards == null || cards.length() == 0) continue;
-                enrichCardsParallel(ctx, cards, "h", 12, true, 18000);
+                enrichCardsParallel(ctx, cards, "h", total, true, enrichTimeout);
                 JSONObject out = new JSONObject();
                 out.put("ok", true);
                 out.put("updatedAt", System.currentTimeMillis());
+                out.put("activeProviders", activeJson);
                 out.put("items", cards);
                 String payload = out.toString();
                 ctx.getSharedPreferences(TRENDING_PREFS, Context.MODE_PRIVATE)
                     .edit()
                     .putString("feed_json", payload)
                     .putLong("feed_ts", System.currentTimeMillis())
+                    .putString("providers_sig", currentSig)
                     .apply();
-                Log.d(TAG, "HOME_TRENDING_OK count=" + cards.length() + " model=" + model);
+                Log.d(TAG, "HOME_TRENDING_OK count=" + cards.length() + " providers=" + currentSig + " model=" + model);
                 return payload;
             } catch (Throwable t) {
                 Log.w(TAG, "HOME_TRENDING_ERR model=" + model + " err=" + t.getMessage());
@@ -452,7 +476,7 @@ public final class GeminiClient {
         int n = Math.min(cards.length(), maxCards);
         long stamp = System.currentTimeMillis() / 1000L;
         CountDownLatch latch = new CountDownLatch(n);
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, n));
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(5, n));
         for (int i = 0; i < n; i++) {
             final int idx = i;
             final JSONObject card = cards.optJSONObject(i);
@@ -642,12 +666,7 @@ public final class GeminiClient {
                     JSONObject wc = show.optJSONObject("webChannel"), nt = show.optJSONObject("network");
                     String ch = normalizeTitle((wc != null ? wc.optString("name", "") : "") + " " + (nt != null ? nt.optString("name", "") : ""));
                     if (!plat.isEmpty() && !ch.isEmpty()) {
-                        if ((plat.contains("apple") && ch.contains("apple"))
-                            || (plat.contains("netflix") && ch.contains("netflix"))
-                            || (plat.contains("disney") && (ch.contains("disney") || ch.contains("fox")))
-                            || ((plat.contains("hbo") || plat.contains("max")) && (ch.contains("hbo") || ch.contains("max")))
-                            || (plat.contains("hulu") && (ch.contains("hulu") || ch.contains("fx")))
-                            || (plat.contains("prime") && (ch.contains("prime") || ch.contains("amazon")))) sc += 60;
+                        if (StreamingRegistry.matchesTvmazeChannel(plat, ch)) sc += 60;
                     }
                     String prem = show.optString("premiered", "");
                     if (prem.length() >= 4) {

@@ -676,11 +676,142 @@
       return '';
     }
 
-    const SHOW_SHELF_IDS = new Set([
-      'gemini_app', 'appletvbox', 'appletv', 'netflix', 'hulu', 'hbomax', 'disneyplus', 'primevideo'
-    ]);
+    /* ── TOP-35 STREAMING APP REGISTRY (MIRRORED IN StreamingRegistry.java) ── */
+    const STREAMING_REGISTRY = [
+      // Core 6 default Home Dock / Row 2 streaming platforms
+      { id: 'netflix', name: 'Netflix', pkgs: ['com.netflix.ninja', 'com.netflix.mediaclient'], hasShows: true,
+        hero: { category: 'Streaming · Netflix', tagline: 'Series, films & originals on Netflix', glowA: 'rgba(229, 9, 20, 0.54)', glowB: 'rgba(185, 28, 28, 0.28)', base: '#1a0709' } },
+      { id: 'appletv', name: 'Apple TV', pkgs: ['com.apple.atve.sony.appletv', 'com.apple.atve.androidtv.appletv', 'com.apple.atve.amazon.appletv'], hasShows: true,
+        hero: { category: 'Streaming · Apple TV', tagline: 'Apple Originals, films & MLS on Apple TV', glowA: 'rgba(148, 163, 184, 0.44)', glowB: 'rgba(59, 130, 246, 0.26)', base: '#0c1018' } },
+      { id: 'hbomax', name: 'HBO Max', pkgs: ['com.wbd.stream', 'com.hbo.hbonow', 'com.hbo.hbomax'], hasShows: true,
+        hero: { category: 'Streaming · HBO Max', tagline: 'HBO Originals, Max series & Warner Bros. films', glowA: 'rgba(99, 102, 241, 0.54)', glowB: 'rgba(59, 130, 246, 0.30)', base: '#090d22' } },
+      { id: 'hulu', name: 'Hulu', pkgs: ['com.hulu.livingroomplus', 'com.hulu.plus'], hasShows: true,
+        hero: { category: 'Streaming · Hulu', tagline: 'FX originals, next-day TV & Hulu hits', glowA: 'rgba(28, 231, 131, 0.50)', glowB: 'rgba(16, 185, 129, 0.26)', base: '#071a13' } },
+      { id: 'disneyplus', name: 'Disney+', pkgs: ['com.disney.disneyplus', 'com.disney.disneyplus.androidtv'], hasShows: true,
+        hero: { category: 'Streaming · Disney+', tagline: 'Disney, Pixar, Marvel, Star Wars & Nat Geo', glowA: 'rgba(37, 99, 235, 0.56)', glowB: 'rgba(14, 165, 233, 0.30)', base: '#071128' } },
+      { id: 'primevideo', name: 'Prime Video', pkgs: ['com.amazon.amazonvideo.livingroom', 'com.amazon.avod.thirdpartyclient'], hasShows: true,
+        hero: { category: 'Streaming · Prime Video', tagline: 'Originals, films & live channels on Prime Video', glowA: 'rgba(0, 168, 225, 0.54)', glowB: 'rgba(30, 64, 175, 0.28)', base: '#071426' } },
+
+      // Top 29 additional on-demand series/film/anime streaming services (auto-enabled when installed)
+      { id: 'peacock', name: 'Peacock', pkgs: ['com.peacocktv.peacockandroid'], hasShows: true,
+        hero: { category: 'Streaming · Peacock', tagline: 'Peacock Originals, NBC hits, films & live sports', glowA: 'rgba(59, 130, 246, 0.54)', glowB: 'rgba(234, 179, 8, 0.30)', base: '#091124' } },
+      { id: 'paramount', name: 'Paramount+', pkgs: ['com.cbs.ott', 'com.cbs.ca', 'com.cbs.app'], hasShows: true,
+        hero: { category: 'Streaming · Paramount+', tagline: 'Paramount+ Originals, Showtime, CBS & films', glowA: 'rgba(0, 100, 255, 0.56)', glowB: 'rgba(56, 189, 248, 0.30)', base: '#061229' } },
+      { id: 'crunchyroll', name: 'Crunchyroll', pkgs: ['com.crunchyroll.crunchyroid'], hasShows: true,
+        hero: { category: 'Anime · Crunchyroll', tagline: 'Simulcasts, anime series & films in HD', glowA: 'rgba(244, 117, 33, 0.56)', glowB: 'rgba(245, 158, 11, 0.28)', base: '#1e1007' } },
+      { id: 'tubi', name: 'Tubi', pkgs: ['com.tubitv'], hasShows: true,
+        hero: { category: 'Free Streaming · Tubi', tagline: 'Free movies, series & Tubi Originals', glowA: 'rgba(139, 92, 246, 0.54)', glowB: 'rgba(236, 72, 153, 0.28)', base: '#140924' } },
+      { id: 'plutotv', name: 'Pluto TV', pkgs: ['tv.pluto.android'], hasShows: true,
+        hero: { category: 'Free Streaming · Pluto TV', tagline: 'Free live channels & on-demand movies', glowA: 'rgba(250, 204, 21, 0.48)', glowB: 'rgba(59, 130, 246, 0.26)', base: '#161409' } },
+      { id: 'plex', name: 'Plex', pkgs: ['com.plexapp.android'], hasShows: true,
+        hero: { category: 'Streaming & Library · Plex', tagline: 'Personal media library, free movies & series', glowA: 'rgba(229, 160, 13, 0.54)', glowB: 'rgba(249, 115, 22, 0.24)', base: '#191308' } },
+      { id: 'starz', name: 'STARZ', pkgs: ['com.bydeluxe.d3.android.program.starz', 'com.starz.starzplay.android'], hasShows: true,
+        hero: { category: 'Streaming · STARZ', tagline: 'Bold original dramas & blockbuster movies', glowA: 'rgba(14, 165, 233, 0.52)', glowB: 'rgba(99, 102, 241, 0.26)', base: '#071422' } },
+      { id: 'amcplus', name: 'AMC+', pkgs: ['com.amcnetworks.amcplus', 'com.amcplus.amcfullepisodes'], hasShows: true,
+        hero: { category: 'Streaming · AMC+', tagline: 'AMC Originals, IFC, Sundance & Shudder', glowA: 'rgba(34, 211, 238, 0.48)', glowB: 'rgba(37, 99, 235, 0.28)', base: '#071620' } },
+      { id: 'mgmplus', name: 'MGM+', pkgs: ['com.epix.epix.livingroom', 'com.epix.epix'], hasShows: true,
+        hero: { category: 'Streaming · MGM+', tagline: 'MGM Originals & classic studio cinema', glowA: 'rgba(234, 179, 8, 0.50)', glowB: 'rgba(180, 83, 9, 0.26)', base: '#181207' } },
+      { id: 'discoveryplus', name: 'discovery+', pkgs: ['com.discovery.discoveryplus.androidtv', 'com.discovery.discoveryplus.mobile'], hasShows: true,
+        hero: { category: 'Streaming · discovery+', tagline: 'Real-life documentaries, HGTV, Food & Science', glowA: 'rgba(37, 99, 235, 0.54)', glowB: 'rgba(16, 185, 129, 0.26)', base: '#071426' } },
+      { id: 'britbox', name: 'BritBox', pkgs: ['com.britbox.us', 'com.britbox.android', 'com.bbc.britbox'], hasShows: true,
+        hero: { category: 'Streaming · BritBox', tagline: 'British mysteries, dramas & BBC/ITV classics', glowA: 'rgba(56, 189, 248, 0.52)', glowB: 'rgba(239, 68, 68, 0.24)', base: '#081524' } },
+      { id: 'shudder', name: 'Shudder', pkgs: ['com.dramafever.shudder', 'com.amcnetworks.shudder'], hasShows: true,
+        hero: { category: 'Horror & Thriller · Shudder', tagline: 'Curated horror, thrillers & suspense originals', glowA: 'rgba(220, 38, 38, 0.54)', glowB: 'rgba(127, 29, 29, 0.30)', base: '#1a0707' } },
+      { id: 'mubi', name: 'MUBI', pkgs: ['com.mubi'], hasShows: true,
+        hero: { category: 'Cinema · MUBI', tagline: 'Hand-picked festival cinema & auteur films', glowA: 'rgba(59, 130, 246, 0.50)', glowB: 'rgba(99, 102, 241, 0.28)', base: '#090e20' } },
+      { id: 'criterion', name: 'The Criterion Channel', pkgs: ['com.criterionchannel'], hasShows: true,
+        hero: { category: 'Cinema · Criterion', tagline: 'Restored classics, world cinema & director cuts', glowA: 'rgba(226, 232, 240, 0.36)', glowB: 'rgba(148, 163, 184, 0.22)', base: '#0e1116' } },
+      { id: 'vix', name: 'ViX', pkgs: ['com.univision.prendetv', 'com.televisaunivision.vix', 'com.blim.tv'], hasShows: true,
+        hero: { category: 'Streaming · ViX', tagline: 'Series originales, cine y deportes en español', glowA: 'rgba(249, 115, 22, 0.56)', glowB: 'rgba(234, 88, 12, 0.28)', base: '#1d0d06' } },
+      { id: 'viki', name: 'Rakuten Viki', pkgs: ['com.viki.android'], hasShows: true,
+        hero: { category: 'Asian Dramas · Viki', tagline: 'K-Dramas, C-Dramas & Asian entertainment', glowA: 'rgba(14, 165, 233, 0.52)', glowB: 'rgba(99, 102, 241, 0.26)', base: '#081524' } },
+      { id: 'rokuchannel', name: 'The Roku Channel', pkgs: ['com.roku.web.trc'], hasShows: true,
+        hero: { category: 'Free Streaming · Roku', tagline: 'Roku Originals, free movies & live TV', glowA: 'rgba(147, 51, 234, 0.54)', glowB: 'rgba(168, 85, 247, 0.28)', base: '#150924' } },
+      { id: 'pbs', name: 'PBS', pkgs: ['com.pbs.video'], hasShows: true,
+        hero: { category: 'Streaming · PBS', tagline: 'MASTERPIECE dramas, NOVA, Frontline & documentaries', glowA: 'rgba(37, 99, 235, 0.52)', glowB: 'rgba(56, 189, 248, 0.26)', base: '#081426' } },
+      { id: 'kanopy', name: 'Kanopy', pkgs: ['com.kanopy'], hasShows: true,
+        hero: { category: 'Cinema · Kanopy', tagline: 'Thoughtful cinema & indie films through your library', glowA: 'rgba(249, 115, 22, 0.50)', glowB: 'rgba(234, 179, 8, 0.24)', base: '#191008' } },
+      { id: 'acorn', name: 'Acorn TV', pkgs: ['com.acorn.tv', 'com.rljentertainment.acorntv'], hasShows: true,
+        hero: { category: 'Streaming · Acorn TV', tagline: 'World-class mysteries & international dramas', glowA: 'rgba(217, 119, 6, 0.50)', glowB: 'rgba(16, 185, 129, 0.24)', base: '#171107' } },
+      { id: 'betplus', name: 'BET+', pkgs: ['com.bet.plus', 'com.viacom.betplus'], hasShows: true,
+        hero: { category: 'Streaming · BET+', tagline: 'Original series, films & culture on BET+', glowA: 'rgba(168, 85, 247, 0.52)', glowB: 'rgba(59, 130, 246, 0.26)', base: '#140922' } },
+      { id: 'hallmark', name: 'Hallmark+', pkgs: ['com.hallmark.moviesnow', 'com.crownmedia.hallmark'], hasShows: true,
+        hero: { category: 'Streaming · Hallmark+', tagline: 'Feel-good series, mysteries & holiday films', glowA: 'rgba(168, 85, 247, 0.48)', glowB: 'rgba(236, 72, 153, 0.24)', base: '#170a22' } },
+      { id: 'dropout', name: 'Dropout', pkgs: ['com.vhx.dropout'], hasShows: true,
+        hero: { category: 'Comedy · Dropout', tagline: 'Original comedy, improv & tabletop series', glowA: 'rgba(250, 204, 21, 0.52)', glowB: 'rgba(249, 115, 22, 0.24)', base: '#1a1507' } },
+      { id: 'curiositystream', name: 'Curiosity Stream', pkgs: ['com.curiosity.curiositystream'], hasShows: true,
+        hero: { category: 'Documentaries · Curiosity', tagline: 'Science, history, nature & 4K documentaries', glowA: 'rgba(245, 158, 11, 0.52)', glowB: 'rgba(14, 165, 233, 0.24)', base: '#181208' } },
+      { id: 'kocowa', name: 'KOCOWA+', pkgs: ['com.wavve.kocowa', 'com.kwa.kocowa'], hasShows: true,
+        hero: { category: 'K-Dramas · KOCOWA+', tagline: 'Korean dramas, K-Pop & variety shows', glowA: 'rgba(99, 102, 241, 0.54)', glowB: 'rgba(236, 72, 153, 0.26)', base: '#100c24' } },
+      { id: 'hidive', name: 'HIDIVE', pkgs: ['com.hidive.android', 'com.sentaifilmworks.hidive'], hasShows: true,
+        hero: { category: 'Anime · HIDIVE', tagline: 'Exclusive anime simulcasts & dubs', glowA: 'rgba(14, 165, 233, 0.54)', glowB: 'rgba(59, 130, 246, 0.28)', base: '#071624' } },
+      { id: 'cw', name: 'The CW', pkgs: ['com.cw.fullepisodes.android', 'com.cw.tv'], hasShows: true,
+        hero: { category: 'Streaming · The CW', tagline: 'CW series, dramas & live sports', glowA: 'rgba(249, 115, 22, 0.52)', glowB: 'rgba(239, 68, 68, 0.24)', base: '#1a0d07' } },
+      { id: 'sundancenow', name: 'Sundance Now', pkgs: ['com.amcnetworks.sundancenow', 'com.dramafever.sundancenow'], hasShows: true,
+        hero: { category: 'Streaming · Sundance Now', tagline: 'True crime, prestige thrillers & indie cinema', glowA: 'rgba(56, 189, 248, 0.48)', glowB: 'rgba(16, 185, 129, 0.26)', base: '#08161f' } },
+      { id: 'nebula', name: 'Nebula', pkgs: ['tv.nebula.androidtv', 'tv.nebula.android'], hasShows: true,
+        hero: { category: 'Creators · Nebula', tagline: 'Creator-owned documentaries, essays & originals', glowA: 'rgba(56, 189, 248, 0.52)', glowB: 'rgba(99, 102, 241, 0.28)', base: '#081326' } },
+
+      // Video / Live TV / Sports / Audio / Utilities (Brand Hero — never fake series recommendations)
+      { id: 'youtube', name: 'YouTube', pkgs: ['com.google.android.youtube.tv'], hasShows: false },
+      { id: 'espn', name: 'ESPN', pkgs: ['com.espn.score_center', 'com.espn.gtv'], hasShows: false,
+        hero: { category: 'Live Sports · ESPN', tagline: 'Live games, scores, highlights & ESPN+', glowA: 'rgba(220, 38, 38, 0.56)', glowB: 'rgba(245, 158, 11, 0.24)', base: '#1c0808' } },
+      { id: 'youtubetv', name: 'YouTube TV', pkgs: ['com.google.android.youtube.tvunplugged'], hasShows: false,
+        hero: { category: 'Live TV · YouTube TV', tagline: 'Live channels, sports & cloud DVR', glowA: 'rgba(239, 68, 68, 0.54)', glowB: 'rgba(59, 130, 246, 0.22)', base: '#1b090b' } },
+      { id: 'fubo', name: 'Fubo', pkgs: ['tv.fubo.mobile', 'com.fubo.firetv.screen'], hasShows: false,
+        hero: { category: 'Live TV & Sports · Fubo', tagline: 'Live sports, broadcast networks & DVR', glowA: 'rgba(249, 115, 22, 0.54)', glowB: 'rgba(59, 130, 246, 0.26)', base: '#1b0e07' } },
+      { id: 'sling', name: 'Sling TV', pkgs: ['com.sling'], hasShows: false,
+        hero: { category: 'Live TV · Sling TV', tagline: 'Live cable channels, news & sports', glowA: 'rgba(14, 165, 233, 0.52)', glowB: 'rgba(249, 115, 22, 0.26)', base: '#081524' } },
+      { id: 'directv', name: 'DIRECTV', pkgs: ['com.att.tv'], hasShows: false,
+        hero: { category: 'Live TV · DIRECTV', tagline: 'Live channels, regional sports & on-demand', glowA: 'rgba(37, 99, 235, 0.52)', glowB: 'rgba(56, 189, 248, 0.28)', base: '#081326' } },
+      { id: 'spotify', name: 'Spotify', pkgs: ['com.spotify.tv.android'], hasShows: false },
+      { id: 'nordvpn', name: 'NordVPN', pkgs: ['com.nordvpn.android'], hasShows: false },
+      { id: 'ytmusic', name: 'YouTube Music', pkgs: ['com.google.android.youtube.tvmusic'], hasShows: false },
+      { id: 'playstore', name: 'Google Play Store', pkgs: ['com.android.vending'], hasShows: false }
+    ];
+
+    const REGISTRY_BY_ID = Object.create(null);
+    const PKG_TO_PROVIDER_ID = Object.create(null);
+    const APP_PKG_MAP = {};
+    const SHOW_SHELF_IDS = new Set(['gemini_app', 'appletvbox']);
+    for (const p of STREAMING_REGISTRY) {
+      REGISTRY_BY_ID[p.id] = p;
+      APP_PKG_MAP[p.id] = { pkg: p.pkgs[0], pkgs: p.pkgs, name: p.name, hasShows: !!p.hasShows };
+      for (const pkg of p.pkgs) PKG_TO_PROVIDER_ID[pkg] = p.id;
+      if (p.hasShows) SHOW_SHELF_IDS.add(p.id);
+    }
+
+    function resolveProviderId(item) {
+      if (!item) return '';
+      if (item.id === 'appletvbox') return 'appletv';
+      if (item.id && REGISTRY_BY_ID[item.id]) return item.id;
+      if (item.pkg && PKG_TO_PROVIDER_ID[item.pkg]) return PKG_TO_PROVIDER_ID[item.pkg];
+      return item.id || '';
+    }
+
+    function findInstalledPkg(appId) {
+      const reg = REGISTRY_BY_ID[appId];
+      if (!reg) return APP_PKG_MAP[appId]?.pkg || '';
+      const dyn = dynamicOtherApps.find(a => a && a.pkg && reg.pkgs.includes(a.pkg));
+      if (dyn) return dyn.pkg;
+      if (Bridge.isInstalled) {
+        const inst = reg.pkgs.find(pkg => { try { return Bridge.isInstalled(pkg); } catch (e) { return false; } });
+        if (inst) return inst;
+      }
+      return reg.pkgs[0];
+    }
+
+    function findAppBanner(appId) {
+      const reg = REGISTRY_BY_ID[appId];
+      if (!reg) return '';
+      const dyn = dynamicOtherApps.find(a => a && a.pkg && reg.pkgs.includes(a.pkg) && a.banner && a.banner.length > 40);
+      return dyn ? dyn.banner : '';
+    }
 
     function resolveBrandHero(item) {
+      const pid = resolveProviderId(item);
+      const reg = pid ? REGISTRY_BY_ID[pid] : null;
+      if (reg && reg.hero) return reg.hero;
       const pkg = String(item?.pkg || '').toLowerCase();
       const name = String(item?.name || 'App');
       const low = name.toLowerCase();
@@ -852,9 +983,9 @@
 
     /* ── HOUSEHOLD PROFILES (PROFILE 1 · PROFILE 2 · TOGETHER) + TV PREFS + SLEEP TIMER ── */
     const PROFILE_DEFS = [
-      { id: 'profile1', label: 'Profile 1', avatar: '1', defaultLikes: ['Black Mirror', 'Marvel', 'Sci-Fi Thrillers', 'Netflix', 'Apple TV'] },
-      { id: 'profile2', label: 'Profile 2', avatar: '2', defaultLikes: ['Prestige Drama', 'HBO Max', 'Apple TV', 'Comedy'] },
-      { id: 'together', label: 'Together', avatar: '1+2', defaultLikes: ['Severance', 'The Gilded Age', 'HBO Max', 'Apple TV', 'Netflix'] }
+      { id: 'profile1', label: 'Profile 1', avatar: 'P1', defaultLikes: ['Black Mirror', 'Marvel', 'Sci-Fi Thrillers', 'Netflix', 'Apple TV'] },
+      { id: 'profile2', label: 'Profile 2', avatar: 'P2', defaultLikes: ['Prestige Drama', 'HBO Max', 'Apple TV', 'Comedy'] },
+      { id: 'together', label: 'Together', avatar: 'All', defaultLikes: ['Severance', 'The Gilded Age', 'HBO Max', 'Apple TV', 'Netflix'] }
     ];
 
     function loadTvPrefs() {
@@ -944,19 +1075,7 @@
       return `${mins}m left`;
     }
 
-    const APP_PKG_MAP = {
-      netflix: { pkg: 'com.netflix.ninja', name: 'Netflix' },
-      appletv: { pkg: 'com.apple.atve.sony.appletv', name: 'Apple TV' },
-      youtube: { pkg: 'com.google.android.youtube.tv', name: 'YouTube' },
-      hulu: { pkg: 'com.hulu.livingroomplus', name: 'Hulu' },
-      hbomax: { pkg: 'com.wbd.stream', name: 'HBO Max' },
-      disneyplus: { pkg: 'com.disney.disneyplus', name: 'Disney+' },
-      primevideo: { pkg: 'com.amazon.amazonvideo.livingroom', name: 'Prime Video' },
-      spotify: { pkg: 'com.spotify.tv.android', name: 'Spotify' },
-      nordvpn: { pkg: 'com.nordvpn.android', name: 'NordVPN' },
-      ytmusic: { pkg: 'com.google.android.youtube.tvmusic', name: 'YouTube Music' },
-      playstore: { pkg: 'com.android.vending', name: 'Google Play Store' }
-    };
+    // APP_PKG_MAP is auto-derived above from STREAMING_REGISTRY (Top 35+ streaming apps + utilities).
 
     function tasteBadgeText() {
       const p = loadTasteProfile();
@@ -1015,12 +1134,13 @@
     }
     function executeGeminiAction(res) {
       const target=String(res.target||'').toLowerCase(), app=APP_PKG_MAP[target];
+      const pkg=app ? (findInstalledPkg(target) || app.pkg) : '';
       if(res.action==='open_hdmi1'){closeOverlay(); Bridge.openAppleTvBox();}
       else if(res.action==='art_mode') enterArtOnly();
-      else if(app?.pkg && (res.action==='open_app'||res.action==='agent_play')){
+      else if(pkg && (res.action==='open_app'||res.action==='agent_play')){
         closeOverlay();
-        if(res.action==='agent_play')Bridge.requestHelp(app.pkg);
-        else openProvider(app.pkg,app.name);
+        if(res.action==='agent_play')Bridge.requestHelp(pkg);
+        else openProvider(pkg,app.name);
       }
     }
     window.braviaOpenGeminiVoice = function() {
@@ -1073,8 +1193,10 @@
     function toHomeShelfShow(c){
       if(!c || !Object.hasOwnProperty.call(APP_PKG_MAP,c.appId) || typeof c.title!=='string' || !c.title.trim())return null;
       const info=APP_PKG_MAP[c.appId], m=match(c);
-      const thumb=isSafeArtPath(c.thumbUrl)?c.thumbUrl:(m?.thumb||OFFICIAL_TILES[c.appId]||'');
-      const bg=isSafeArtPath(c.bgUrl)?c.bgUrl:(isSafeArtPath(c.thumbUrl)?c.thumbUrl:(m?.bg||OFFICIAL_TILES[c.appId]||''));
+      const fallbackArt = m?.thumb || OFFICIAL_TILES[c.appId] || findAppBanner(c.appId) || '';
+      const thumb=isSafeArtPath(c.thumbUrl)?c.thumbUrl:fallbackArt;
+      const bg=isSafeArtPath(c.bgUrl)?c.bgUrl:(isSafeArtPath(c.thumbUrl)?c.thumbUrl:(m?.bg||fallbackArt));
+      if(!thumb && !bg)return null;
       const ytId=/^[\w-]{11}$/.test(c.ytId||'')?c.ytId:(m?.ytId||'');
       const meta=String(c.metaLine||'').trim();
       const note=String(c.note||'').trim();
@@ -1084,7 +1206,7 @@
         appId:c.appId,
         platform:info.name,
         platformName:info.name,
-        targetPkg:info.pkg,
+        targetPkg:findInstalledPkg(c.appId)||info.pkg,
         stats:stats.slice(0,145),
         bg,thumb,ytId,
         deepLink:m?.deepLink||'',
@@ -1113,7 +1235,7 @@
       try {localStorage.setItem(storageKey(), JSON.stringify([row,...opened().filter(x=>!same(x,r))].slice(0,25)));}catch(e){}
     }
     function openProvider(pkg,name){
-      const appId=Object.keys(APP_PKG_MAP).find(k=>APP_PKG_MAP[k].pkg===pkg);
+      const appId=PKG_TO_PROVIDER_ID[pkg] || Object.keys(APP_PKG_MAP).find(k=>APP_PKG_MAP[k].pkg===pkg);
       if(appId && !['nordvpn','playstore'].includes(appId) && (!Bridge.isInstalled || Bridge.isInstalled(pkg))){
         rememberSelection({appId,title:APP_PKG_MAP[appId].name,appOnly:true});
       }
@@ -1129,7 +1251,9 @@
     }
     function decorate(row){
       const m=match(row), info=APP_PKG_MAP[row.appId];
-      if(row.appOnly)return {...row,thumb:OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||ABSTRACT_FALLBACKS[1].thumb,
+      const banner=findAppBanner(row.appId);
+      const pkg=findInstalledPkg(row.appId)||info.pkg;
+      if(row.appOnly)return {...row,thumb:OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||banner||ABSTRACT_FALLBACKS[1].thumb,
         platform:info.name,stats:'App opened · No title shared'};
       const art=isSafeArtPath(row.thumb) ? row.thumb : '';
       const bgArt=isSafeArtPath(row.bg) ? row.bg : art;
@@ -1137,9 +1261,9 @@
       const link=yt?'https://www.youtube.com/watch?v='+row.video:m?.deepLink;
       const status=row.played?'Recently played':'Opened recently';
       return {appId:row.appId,title:row.title,ts:row.ts,played:row.played===true,recent:true,
-        platform:info.name,platformName:info.name,targetPkg:info.pkg,
-        thumb:art||m?.thumb||OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||ABSTRACT_FALLBACKS[1].thumb,
-        bg:bgArt||m?.bg||OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||ABSTRACT_FALLBACKS[1].bg,
+        platform:info.name,platformName:info.name,targetPkg:pkg,
+        thumb:art||m?.thumb||OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||banner||ABSTRACT_FALLBACKS[1].thumb,
+        bg:bgArt||m?.bg||OFFICIAL_TILES[row.appId]||OFFICIAL_TILES[info.pkg]||banner||ABSTRACT_FALLBACKS[1].bg,
         progress:row.progress>0&&row.progress<100?Number(row.progress):0,
         stats:status+' · '+(link?'Open title':'Open '+info.name),deepLink:link,ytId:row.played?'':m?.ytId};
     }
@@ -1185,7 +1309,7 @@
           if(!a.shows.length)a.shows=CATALOG.slice(0,3);
           continue;
         }
-        const provider=a.id==='appletvbox'?'appletv':(a.id || Object.keys(APP_PKG_MAP).find(k=>APP_PKG_MAP[k].pkg===a.pkg) || '');
+        const provider=resolveProviderId(a);
         if(SHOW_SHELF_IDS.has(a.id) || SHOW_SHELF_IDS.has(provider)){
           a.brandHero=null;
           const {recent,picks}=provider ? LocalPicks.rank(CATALOG,records,prefs,provider) : {recent:[],picks:[]};
@@ -1201,7 +1325,7 @@
           a.shows=recentShows;
           a.brandHero=recentShows.length ? null : resolveBrandHero(a);
         }else{
-          // Non-show apps (Live News like ABC7 Chicago, VPN like NordVPN, Music, Play Store, Games, Utilities)
+          // Non-show apps (Live News like ABC7 Chicago, Live Sports/TV, VPN like NordVPN, Music, Play Store, Games, Utilities)
           // render an Apple TV 4K Brand Hero stage — NEVER fake cross-platform TV recommendations.
           a.shows=[];
           a.brandHero=resolveBrandHero(a);
@@ -1213,7 +1337,7 @@
     }
     function getCwRenderList(){
       const a=state.zone==='lower'?getLowerApps()[state.lowerIndex]:null;
-      const id=a?.id || Object.keys(APP_PKG_MAP).find(k=>APP_PKG_MAP[k].pkg===a?.pkg);
+      const id=resolveProviderId(a);
       const filtered=cwItems.filter(c=>c.appId===id);
       const list=filtered.length?filtered:cwItems;
       if(list.length<=3)return list.concat(list.length<3?[{isAdd:true,title:'Discover by genre',sub:'Choose what to share'}]:[]);
@@ -1224,13 +1348,14 @@
       if(item.isAdd){openOverlay(item.title==='All recent titles'?'recents':'genres');return;}
       const meta=APP_PKG_MAP[item.appId];
       if(!meta)return;
+      const pkg=item.targetPkg || findInstalledPkg(item.appId) || meta.pkg;
       const link=match(item)?.deepLink || (item.appId==='youtube' && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.deepLink||'') ? item.deepLink : '');
       if(link&&Bridge.launchShowDeepLink){
         if(!item.played) rememberSelection(item);
-        Bridge.launchShowDeepLink(meta.pkg,link,item.title);
+        Bridge.launchShowDeepLink(pkg,link,item.title);
       }else{
         // A generic launch does not establish which title the viewer played.
-        openProvider(meta.pkg,meta.name);
+        openProvider(pkg,meta.name);
       }
     }
     function resetNova(){
@@ -2153,7 +2278,8 @@
             return;
           }
           if(picked){
-            const mine=cwItems.filter(c=>!c.appOnly && APP_PKG_MAP[c.appId].pkg===picked.pkg);
+            const pid=resolveProviderId(picked);
+            const mine=cwItems.filter(c=>!c.appOnly && (APP_PKG_MAP[c.appId]?.pkg===picked.pkg || (pid && c.appId===pid)));
             if(mine.length){
               openOverlay('recents');
               state.overlayItems=[{name:'Open '+picked.name,appId:mine[0].appId,stats:'Go to app'},...mine];
