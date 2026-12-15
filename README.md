@@ -25,7 +25,9 @@ Modern smart TVs turn a $2,000+ 85-inch display into a cluttered ad billboard. A
 - **Crisp HD/4K Background Trailer Previews:** Desktop Chrome User-Agent + `112%` minimal-crop layout + YouTube IFrame API quality negotiation unlock full `1080p`/`4K` AV1 & VP9 studio trailers with captions disabled cleanly.
 - Whisper-quiet top-right clock & temperature pill that only expands when you navigate up to it.
 
-![Custom Dock & Liquid Glass Glow](docs/screenshots/02_home_custom_dock.png)
+![Liquid Glass Home — Netflix](docs/screenshots/02_home_custom_dock.png)
+
+![Apple TV 4K Brand Hero for Non-Show Apps](docs/screenshots/08_brand_hero.png)
 
 ### 2. Remote Drag-and-Drop App Reordering
 - **Long-press `OK`** (~0.6 s) on any app in the Top Dock or lower rows — or open **Control Center → Rearrange Apps**.
