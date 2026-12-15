@@ -1536,14 +1536,34 @@
       document.getElementById('lowerCount').textContent = `${lowerApps.length} apps · ${ARTWORKS.length} street art murals`;
     }
 
-    /* ── APPLE tvOS 26 LIQUID GLASS CONTROL CENTER DRAWER ── */
+    /* ── APPLE tvOS 26 FLOATING LIQUID GLASS CONTROL CENTER ── */
+    const CC_ICONS = {
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+      frame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 9"/></svg>',
+      sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+      audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
+      sky: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+      hdmi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg>',
+      sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+      spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+      gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>',
+      reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>'
+    };
+
     const controlCenter = { open: false, row: 0, col: 0 };
     const CC_ROWS = [
       {
-        label: 'Household Profile (Nova Taste)',
-        cls: 'cc-row-3',
-        items: () => PROFILE_DEFS.map(p => ({
+        kind: 'profiles',
+        label: 'Household Profile',
+        icon: 'users',
+        badge: () => activeProfileMeta().label,
+        items: () => PROFILE_DEFS.map((p, idx) => ({
           title: p.label,
+          avatar: p.avatar,
+          avIdx: idx,
           sub: p.id === 'together' ? 'Shared' : 'Personal',
           active: tvPrefs.profileId === p.id,
           run: () => {
@@ -1558,8 +1578,11 @@
         }))
       },
       {
-        label: 'TV Sleep Timer',
-        cls: 'cc-row-4',
+        kind: 'sleep',
+        label: 'Sleep Timer',
+        icon: 'moon',
+        badge: () => sleepState.minutes ? sleepRemainingLabel() : 'Off',
+        badgeOn: () => !!sleepState.minutes,
         items: () => [
           { title: 'Off', sub: sleepState.minutes ? 'Cancel' : 'Active', active: !sleepState.minutes, run: () => setSleepTimer(0) },
           { title: '15m', sub: sleepState.minutes === 15 ? sleepRemainingLabel() : 'Quick', active: sleepState.minutes === 15, run: () => setSleepTimer(15) },
@@ -1568,31 +1591,34 @@
         ]
       },
       {
-        label: 'Ambient Screensaver Style',
-        cls: 'cc-row-2',
+        kind: 'ambient',
+        label: 'Ambient Screensaver',
+        icon: 'frame',
+        badge: () => tvPrefs.ambientMode === 'sky' ? 'Live Sky' : 'Street Art',
         items: () => [
-          { title: '4K Street Art', sub: `${ARTWORKS.length} murals`, active: tvPrefs.ambientMode === 'art', run: () => { tvPrefs.ambientMode = 'art'; saveTvPrefs(); showToast('Ambient mode: 4K Street Art'); } },
-          { title: 'Live Chicago Sky', sub: `${weatherState.temp}° Living Window`, active: tvPrefs.ambientMode === 'sky', run: () => { tvPrefs.ambientMode = 'sky'; saveTvPrefs(); showToast('Ambient mode: Live Chicago Sky'); } }
+          { title: '4K Street Art', sub: `${ARTWORKS.length} curated murals`, ambCls: 'amb-art', active: tvPrefs.ambientMode === 'art', run: () => { tvPrefs.ambientMode = 'art'; saveTvPrefs(); showToast('Ambient mode: 4K Street Art'); } },
+          { title: 'Live Chicago Sky', sub: `${weatherState.temp}° Living Window`, ambCls: 'amb-sky', active: tvPrefs.ambientMode === 'sky', run: () => { tvPrefs.ambientMode = 'sky'; saveTvPrefs(); showToast('Ambient mode: Live Chicago Sky'); } }
         ]
       },
       {
-        label: 'Quick Living-Room Controls',
-        cls: 'cc-row-2',
+        kind: 'controls',
+        label: 'Living Room Controls',
+        icon: 'sliders',
+        badge: () => '',
         items: () => [
-          { title: 'Bluetooth & AirPods', sub: 'Audio devices', active: false, run: () => { closeControlCenter(); if (Bridge.openBluetoothSettings) Bridge.openBluetoothSettings(); } },
-          { title: 'Interactive Sky', sub: `${weatherState.temp}° Chicago`, active: false, run: () => { closeControlCenter(); openWeatherFull(false); } },
-          { title: 'HDMI Inputs', sub: 'Apple TV 4K · HDMI 1', active: false, run: () => { closeControlCenter(); openOverlay('hdmi'); } },
-          { title: tvPrefs.navSounds ? 'Nav Sound: Soft' : 'Nav Sound: Off', sub: 'Remote click', active: tvPrefs.navSounds, run: () => { tvPrefs.navSounds = !tvPrefs.navSounds; saveTvPrefs(); if (tvPrefs.navSounds) playNavTick(); showToast(tvPrefs.navSounds ? 'Soft navigation sound on' : 'Navigation sound off'); } },
-          { title: 'Start Ambient Now', sub: tvPrefs.ambientMode === 'sky' ? 'Live Sky' : 'Art Gallery', active: false, run: () => { closeControlCenter(); enterAmbientMode(); } },
-          { title: 'TV Settings', sub: 'Sony Bravia', active: false, run: () => { closeControlCenter(); Bridge.openSettings(); } },
-          { title: 'Rearrange Apps', sub: 'Move Dock & Rows', active: moveMode.active, run: () => { closeControlCenter(); enterMoveMode(true); } },
-          { title: 'Reset App Order', sub: 'Restore default Dock', active: false, run: () => { closeControlCenter(); resetAppOrder(); } }
+          { title: 'AirPods & Audio', sub: 'Bluetooth devices', icon: 'audio', tintBg: 'rgba(56,189,248,0.18)', tintFg: '#7dd3fc', tintSolid: '#0284c7', active: false, run: () => { closeControlCenter(); if (Bridge.openBluetoothSettings) Bridge.openBluetoothSettings(); } },
+          { title: 'Interactive Sky', sub: `${weatherState.temp}° Chicago`, icon: 'sky', tintBg: 'rgba(251,191,36,0.18)', tintFg: '#fde68a', tintSolid: '#d97706', active: false, run: () => { closeControlCenter(); openWeatherFull(false); } },
+          { title: 'HDMI Inputs', sub: 'Apple TV 4K · HDMI 1', icon: 'hdmi', tintBg: 'rgba(99,102,241,0.20)', tintFg: '#a5b4fc', tintSolid: '#4f46e5', active: false, run: () => { closeControlCenter(); openOverlay('hdmi'); } },
+          { title: 'Nav Sound', sub: tvPrefs.navSounds ? 'Soft click on' : 'Muted', icon: 'sound', tintBg: 'rgba(52,211,153,0.18)', tintFg: '#6ee7b7', tintSolid: '#059669', active: tvPrefs.navSounds, run: () => { tvPrefs.navSounds = !tvPrefs.navSounds; saveTvPrefs(); if (tvPrefs.navSounds) playNavTick(); showToast(tvPrefs.navSounds ? 'Soft navigation sound on' : 'Navigation sound off'); } },
+          { title: 'Start Ambient', sub: tvPrefs.ambientMode === 'sky' ? 'Live Sky now' : 'Gallery wall now', icon: 'spark', tintBg: 'rgba(168,85,247,0.20)', tintFg: '#d8b4fe', tintSolid: '#7c3aed', active: false, run: () => { closeControlCenter(); enterAmbientMode(); } },
+          { title: 'TV Settings', sub: 'Sony Bravia', icon: 'gear', tintBg: 'rgba(148,163,184,0.18)', tintFg: '#cbd5e1', tintSolid: '#475569', active: false, run: () => { closeControlCenter(); Bridge.openSettings(); } },
+          { title: 'Rearrange Apps', sub: 'Move Dock & Rows', icon: 'move', tintBg: 'rgba(45,212,191,0.18)', tintFg: '#5eead4', tintSolid: '#0d9488', active: moveMode.active, run: () => { closeControlCenter(); enterMoveMode(true); } },
+          { title: 'Reset Layout', sub: 'Default Dock order', icon: 'reset', tintBg: 'rgba(251,113,133,0.16)', tintFg: '#fda4af', tintSolid: '#e11d48', active: false, run: () => { closeControlCenter(); resetAppOrder(); } }
         ]
       }
     ];
 
     function openControlCenter() {
-
       closeOverlay();
       controlCenter.open = true;
       controlCenter.row = 0;
@@ -1614,21 +1640,67 @@
       const ck = document.getElementById('ccClock');
       const liveClk = document.getElementById('clock');
       if (ck && liveClk) ck.textContent = liveClk.textContent;
+      const dtEl = document.getElementById('ccDate');
+      if (dtEl) {
+        const dStr = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        dtEl.textContent = `${dStr} · Sony Bravia`;
+      }
+      const wcEl = document.getElementById('ccWeatherChip');
+      if (wcEl) {
+        wcEl.innerHTML = `${weatherSvgIcon(weatherState.code, weatherState.isDay)}<span class="cc-weather-temp">${weatherState.temp}°</span><span class="cc-weather-city">Chicago</span>`;
+      }
       const body = document.getElementById('ccBody');
       body.innerHTML = CC_ROWS.map((sec, rIdx) => {
         const items = sec.items();
+        const badgeText = sec.badge ? sec.badge() : '';
+        const badgeOn = sec.badgeOn ? sec.badgeOn() : false;
+        let inner = '';
+        if (sec.kind === 'profiles') {
+          inner = `<div class="cc-row-profiles">${items.map((it, cIdx) => {
+            const isFoc = controlCenter.row === rIdx && controlCenter.col === cIdx;
+            return `<div class="cc-profile-card${it.active ? ' active' : ''}${isFoc ? ' focused' : ''}">
+              <span class="cc-active-dot">${CC_ICONS.check}</span>
+              <div class="cc-avatar av-${it.avIdx}">${esc(it.avatar)}</div>
+              <span class="cc-profile-name">${esc(it.title)}</span>
+              <span class="cc-profile-sub">${esc(it.sub)}</span>
+            </div>`;
+          }).join('')}</div>`;
+        } else if (sec.kind === 'sleep') {
+          inner = `<div class="cc-sleep-rail">${items.map((it, cIdx) => {
+            const isFoc = controlCenter.row === rIdx && controlCenter.col === cIdx;
+            return `<div class="cc-sleep-seg${it.active ? ' active' : ''}${isFoc ? ' focused' : ''}">
+              <span class="cc-sleep-val">${esc(it.title)}</span>
+              <span class="cc-sleep-sub">${esc(it.sub)}</span>
+            </div>`;
+          }).join('')}</div>`;
+        } else if (sec.kind === 'ambient') {
+          inner = `<div class="cc-row-ambient">${items.map((it, cIdx) => {
+            const isFoc = controlCenter.row === rIdx && controlCenter.col === cIdx;
+            return `<div class="cc-ambient-card ${it.ambCls}${it.active ? ' active' : ''}${isFoc ? ' focused' : ''}">
+              <span class="cc-active-dot">${CC_ICONS.check}</span>
+              <span class="cc-ambient-title">${esc(it.title)}</span>
+              <span class="cc-ambient-sub">${esc(it.sub)}</span>
+            </div>`;
+          }).join('')}</div>`;
+        } else {
+          inner = `<div class="cc-row-controls">${items.map((it, cIdx) => {
+            const isFoc = controlCenter.row === rIdx && controlCenter.col === cIdx;
+            return `<div class="cc-tile${it.active ? ' active' : ''}${isFoc ? ' focused' : ''}" style="--cc-tint-bg:${it.tintBg};--cc-tint-fg:${it.tintFg};--cc-tint-solid:${it.tintSolid};">
+              <span class="cc-icon-medallion">${CC_ICONS[it.icon] || ''}</span>
+              <span class="cc-tile-text">
+                <span class="cc-tile-title">${esc(it.title)}</span>
+                <span class="cc-tile-sub">${esc(it.sub)}</span>
+              </span>
+            </div>`;
+          }).join('')}</div>`;
+        }
         return `
-          <div class="cc-section" style="margin-bottom:18px;">
-            <div class="cc-sec-label">${sec.label}</div>
-            <div class="${sec.cls}">
-              ${items.map((it, cIdx) => {
-                const isFoc = controlCenter.row === rIdx && controlCenter.col === cIdx;
-                return `<div class="cc-btn${it.active ? ' active' : ''}${isFoc ? ' focused' : ''}">
-                  <span>${it.title}</span>
-                  <span class="cc-btn-sub">${it.sub || ''}</span>
-                </div>`;
-              }).join('')}
+          <div class="cc-section">
+            <div class="cc-sec-head">
+              <span class="cc-sec-label">${CC_ICONS[sec.icon] || ''}${esc(sec.label)}</span>
+              ${badgeText ? `<span class="cc-sec-badge${badgeOn ? ' on' : ''}">${esc(badgeText)}</span>` : ''}
             </div>
+            ${inner}
           </div>`;
       }).join('');
     }
