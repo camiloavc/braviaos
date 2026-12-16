@@ -2657,6 +2657,24 @@
     .sheet-item.focused, .voice-pill-btn.focused, .cc-btn.focused {
       box-shadow: 0 14px 32px rgba(0,0,0,0.48), 0 0 0 1.5px rgba(255,255,255,0.65);
     }
+    /* ── v31.7 CRISP 1080p PASS (Sony UI buffer is hard-locked at 1920x1080) ── */
+    /* 1. Kill Android WebView's native yellow/orange focus ring on every element */
+    *:focus, *:focus-visible, button:focus, button:focus-visible { outline: none !important; }
+    * { -webkit-tap-highlight-color: transparent; }
+    /* 2. Text rendered at pixel precision so titles stay razor-sharp after Sony's 4K upscale */
+    body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+    /* 3. No pre-rasterized GPU layers on tiles/cards: Chromium re-rasters them at their FOCUSED size
+          instead of stretching a 1x bitmap (the cause of the soft focused tile) */
+    body.tv-mode .tv-tile, body.tv-mode .shelf-card-thumb, body.tv-mode .cw-card { will-change: auto; }
+    body.tv-mode .tile-col.focused .tv-tile img { transform: none; }
+    /* 4. Cleaner, deeper ambient field: less milky haze behind the Dock so cards and logos pop */
+    body.tv-mode .stage:not(.art-only):not(.trailer-live) .bg-layer {
+      filter: blur(44px) saturate(1.22) brightness(0.60);
+    }
+    body.tv-mode .dock-shell {
+      background: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.06) 100%);
+      border-color: rgba(255,255,255,0.22);
+    }
   </style>
 </head>
 <body>

@@ -937,7 +937,9 @@
       let tileInner = '';
       let tileCls = '';
       if (officialImg) {
-        tileInner = `<img class="official-tile-img" src="${officialImg}" alt="${esc(item.name)}" ${isHero ? '' : 'decoding="async"'} />`;
+        // Pixel-exact 300x180 Lanczos+sharpened tiles for Dock/rows (1:1 with the 1080p UI buffer); full-res for Brand Hero
+        const tileSrc = (!isHero && officialImg.startsWith('tv_tiles/')) ? officialImg.replace('tv_tiles/', 'tv_tiles_1x/') : officialImg;
+        tileInner = `<img class="official-tile-img" src="${tileSrc}" alt="${esc(item.name)}" ${isHero ? '' : 'decoding="async"'} />`;
       } else if (item.pkg === 'com.android.vending') {
         tileCls = 'tile-playstore';
         const svgW = isHero ? 64 : 40;
